@@ -16,7 +16,7 @@
 Validate isolated domain rules, service methods and every custom data structure. Use JUnit; mock external repositories when testing pure business logic.
 
 ### Integration testing
-Validate controller/service/repository interactions, JDBC mappings, MySQL constraints, transaction rollback and Flyway migrations against an isolated database.
+Validate controller/service/repository interactions, JDBC mappings, MariaDB constraints, transaction rollback and Flyway migrations against an isolated MariaDB database.
 
 ### System testing
 Validate complete user workflows: login, project setup, requirements, test design, execution, defect tracking and reports. Verify role-based behavior and negative scenarios.
