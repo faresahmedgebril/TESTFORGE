@@ -308,16 +308,11 @@ public final class WorkspaceController {
         Label output=new Label("Select a project and generate the quality summary.");output.setWrapText(true);
         Button generate=button("Generate summary",()->{
             ProjectSummary s=service.report(projectId(project));
-            output.setText("Execution summary
-Total test executions: "+s.total()+"
-Passed: "+s.passed()
-                +"
-Failed: "+s.failed()+"
-Blocked: "+s.blocked()+"
-Not run: "+s.notRun()
-                +"
-Open defects: "+s.openDefects()+"
-Pass rate: "+s.passRate()+"%");
+            String nl=System.lineSeparator();
+            output.setText("Execution summary"+nl+"Total test executions: "+s.total()
+                +nl+"Passed: "+s.passed()+nl+"Failed: "+s.failed()
+                +nl+"Blocked: "+s.blocked()+nl+"Not run: "+s.notRun()
+                +nl+"Open defects: "+s.openDefects()+nl+"Pass rate: "+s.passRate()+"%");
         });
         VBox card=card("Project report");card.getChildren().addAll(row(project,generate),output);
         root.getChildren().add(card);return root;
