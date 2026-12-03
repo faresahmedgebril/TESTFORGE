@@ -43,7 +43,7 @@ The official Spring Boot 4.2 system requirements support Java 17 through 27; Jav
 
 - JDK 25 (set `JAVA_HOME` to the JDK installation).
 - Maven 3.6.3+; Maven 3.9.x is recommended.
-- MySQL 8.x.
+- MySQL 8.4 (Docker Compose is provided for local development).
 - Git.
 
 Verify the tools:
@@ -55,25 +55,24 @@ mvn -version
 
 ## Local database setup
 
-Create the empty database:
-
-```sql
-CREATE DATABASE testforge
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-```
-
-Configure the database connection using environment variables. Do not commit credentials.
-
-PowerShell example:
+A Docker Compose service is included and maps MySQL to **127.0.0.1:3308** so it does not collide with another local MySQL/MariaDB service.
 
 ```powershell
-$env:DB_URL = "jdbc:mysql://localhost:3306/testforge?serverTimezone=UTC"
+Copy-Item .env.example .env
+docker compose up -d
+```
+
+The local compose password is for development only. Change it in `.env`; never reuse it outside your machine.
+
+Configure the API run environment in PowerShell or your IDE:
+
+```powershell
+$env:DB_URL = "jdbc:mysql://localhost:3308/testforge?serverTimezone=UTC"
 $env:DB_USERNAME = "root"
 $env:DB_PASSWORD = "your-local-password"
 ```
 
-Flyway applies the versioned migrations in `testforge-api/src/main/resources/db/migration` when the API starts.
+The default local password in `.env.example` must match the API's `DB_PASSWORD`. Flyway applies the versioned migrations in `testforge-api/src/main/resources/db/migration` when the API starts.
 
 ## Build and test
 
@@ -83,13 +82,14 @@ From the repository root:
 mvn clean verify
 ```
 
-The API can be packaged with:
+Package the API and its domain dependency, then run the executable jar:
 
 ```bash
 mvn -pl testforge-api -am package
+java -jar testforge-api/target/testforge-api-0.1.0-SNAPSHOT.jar
 ```
 
-After configuring MySQL and installing/building module dependencies, run the API from the IDE or Maven Spring Boot goal. The health endpoint is:
+The health endpoint is:
 
 ```text
 GET http://localhost:8080/api/v1/health
