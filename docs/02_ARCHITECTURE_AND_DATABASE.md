@@ -106,7 +106,9 @@ Keep domain rules independent from JavaFX, HTTP and persistence. Controllers sho
 - A Project owns many Requirements, TestSuites, TestRuns and Defects.
 - A TestSuite contains many TestCases; each TestCase has ordered TestSteps.
 - Requirements and TestCases are many-to-many through RequirementTestCases.
-- A TestRun contains many TestExecutions; each execution references one TestCase.
+- A TestRun contains many TestRunCases (the immutable selected-case snapshot); each TestRunCase references one TestCase.
+- A TestRunCase has a current display status (Not Run, Pass, Fail, Blocked) and may have many append-only TestExecution attempts.
+- TestExecution stores only an actual attempt (Pass, Fail, Blocked), executor, actual result, and attempt number.
 - A Defect may link to several TestExecutions through DefectExecutions.
 - A Defect has many DefectComments.
 - Important user actions create AuditLogs.
@@ -128,7 +130,8 @@ Use InnoDB, BIGINT generated primary keys, UTC timestamps, utf8mb4, and explicit
 | test_steps | step_id, test_case_id, step_order, action, test_data, expected_result | PK; unique(test_case_id, step_order); ordered index |
 | requirement_test_cases | requirement_id, test_case_id, linked_at, linked_by | Composite PK; reverse index(test_case_id) |
 | test_runs | test_run_id, project_id, run_name, environment, build_version, status, started_by, started_at, finished_at | PK; indexes project_id/started_at and status |
-| test_executions | execution_id, test_run_id, test_case_id, attempt_no, executed_by, result, actual_result, notes, started_at, finished_at | PK; unique(test_run_id, test_case_id, attempt_no); indexes run_id/result and test_case_id |
+| test_run_cases | test_run_id, test_case_id, execution_order, current_status | Composite PK; unique(run_id, execution_order); FKs; status index |
+| test_executions | execution_id, test_run_id, test_case_id, attempt_no, executed_by, result, actual_result, notes, started_at, finished_at | PK; composite FK to test_run_cases; unique(run_id, test_case_id, attempt_no); indexes run_id/result and test_case_id |
 | defects | defect_id, project_id, defect_key, title, description, steps_to_reproduce, expected_result, actual_result, severity, priority, status, reported_by, assigned_to, created_at, resolved_at | PK; unique(project_id, defect_key); indexes project_id/status/severity and assigned_to/status |
 | defect_executions | defect_id, execution_id, relationship_type | Composite PK; FKs; reverse index(execution_id) |
 | defect_comments | comment_id, defect_id, author_id, body, created_at, updated_at | PK; index defect_id/created_at |
