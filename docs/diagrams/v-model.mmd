@@ -1,0 +1,14 @@
+flowchart TB
+    A[Business and User Requirements] --> B[System Requirements]
+    B --> C[High-level Architecture]
+    C --> D[Detailed Component Design]
+    D --> E[Implementation]
+    E --> F[Unit Testing]
+    F --> G[Integration Testing]
+    G --> H[System Testing]
+    H --> I[Acceptance Testing]
+
+    A -. defines .-> I
+    B -. defines .-> H
+    C -. defines .-> G
+    D -. defines .-> F
