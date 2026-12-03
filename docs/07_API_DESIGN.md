@@ -79,7 +79,7 @@ Request:
 
 Response: 201 Created with executionId, attemptNo, result, executedBy, startedAt/finishedAt.
 
-A retest creates a new attempt number. The previous attempt is immutable.
+A test run snapshots its selected cases in `test_run_cases`; each starts with current_status `NOT_RUN`. An actual execution creates an append-only `test_executions` row (PASS, FAIL, BLOCKED) and updates the run-case display status in the same transaction. A retest creates a new attempt number. The previous attempt is immutable.
 
 ### Report a defect from an execution
 
@@ -119,7 +119,7 @@ Use 400 for invalid input, 401 for unauthenticated requests, 403 for forbidden a
 ## 5. Domain state rules
 
 - Test run: PLANNED → IN_PROGRESS → COMPLETED; cancellation is allowed only before completion.
-- Execution result: NOT_RUN, PASS, FAIL, BLOCKED. An execution attempt is append-only after submission.
+- Run-case display state: NOT_RUN, PASS, FAIL, BLOCKED. Actual execution attempts store PASS, FAIL, or BLOCKED and are append-only after submission.
 - Defect: NEW → TRIAGED → ASSIGNED → IN_PROGRESS → FIXED → READY_FOR_RETEST → VERIFIED → CLOSED.
 - Defect alternate states: REOPENED, REJECTED, DUPLICATE, DEFERRED.
 - A developer cannot set VERIFIED or CLOSED.
