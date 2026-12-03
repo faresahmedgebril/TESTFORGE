@@ -1,49 +1,33 @@
 # TESTFORGE
 
-**A JavaFX + MySQL software testing management system.**
+**Software testing management system — JavaFX + MySQL project.**
 
-This repository contains the project documentation and the complete implementation bundle.
+## Repository status
 
-## Get the implementation
+This repository currently contains the approved project documentation, architecture, requirements, team allocation, data-structure plan, V-Model test strategy, ERD and visual design references.
 
-Download [the JavaFX source project](implementation/TESTFORGE-implementation.zip), then extract it. It creates a folder named `TESTFORGE/` containing the Maven project, Java source, JavaFX FXML/CSS, JUnit tests and the active MySQL schema.
+The implementation source code is not yet committed to this repository. A locally built source bundle is delivered separately in this conversation; do not treat the earlier incomplete archive or the legacy SQL Server script as the application source.
 
-```bash
-cd TESTFORGE
-mysql -u root -p < database/schema.sql
-mvn clean javafx:run
-```
+## Active architecture decision
 
-Requirements: JDK 21, Maven 3.9+, and MySQL 8.x. Configure the database through environment variables or `~/.testforge/config.properties`; never commit local credentials.
+`JavaFX (FXML/CSS) → Controller → Service → DAO (JDBC) → MySQL`
 
-## Included modules
+The current implementation direction is a Java desktop application using Java 21, JavaFX, JDBC and MySQL. The older handbook inside the ZIP describes a Spring Boot / Thymeleaf web prototype and is retained only as historical requirements reference.
 
-- Login with PBKDF2 password hashes and first-Admin setup.
-- Dashboard and quality metrics.
-- Projects and project memberships.
-- Requirements and requirement-to-test-case traceability.
-- Test suites, test cases and ordered steps.
-- Test runs, priority-based scheduling and PASS / FAIL / BLOCKED execution.
-- Defect creation from failed execution, assignment, comments and status workflow.
-- Execution and traceability reports.
-- Five custom data structures with JUnit tests.
+## Database warning
 
-## Architecture
+The file named `database` in the repository root is a legacy Microsoft SQL Server / T-SQL script. It is not the active MySQL schema for the JavaFX application. Use only the MySQL schema supplied with the separately delivered source bundle after reviewing it against the team's final ERD.
 
-`JavaFX FXML/CSS → Controller → Service → DAO/JDBC → MySQL`
+## Key documents
 
-The active build is a single Java desktop application. It does not use Spring Boot, REST, React, an ORM, or a separate backend server.
-
-Read [ARCHITECTURE.md](ARCHITECTURE.md) and the [implementation and testing documents](docs/) for design decisions, role rules, database relationships, V-Model, team allocation and workflow.
-
-## Database note
-
-The active MySQL schema is inside the implementation bundle at `TESTFORGE/database/schema.sql`. The pre-existing root-level file named `database` is a legacy SQL Server/T-SQL script and must not be imported for this JavaFX build.
-
-## Verification
-
-GitHub Actions runs Maven compilation and JUnit tests by extracting the source bundle and executing `mvn clean test`. The app needs a locally configured MySQL server to run interactively; automated database integration testing is not included in the current JUnit suite.
+- [Architecture](ARCHITECTURE.md)
+- [Requirements](docs/01-requirements.md)
+- [Database design](docs/03-database-design.md)
+- [Data structures](docs/04-data-structures.md)
+- [V-Model testing strategy](docs/05-v-model-testing.md)
+- [Team allocation](docs/06-team-allocation.md)
+- [Development workflow](docs/07-development-workflow.md)
 
 ## Design references
 
-The original dashboard, projects and test-case mockups remain in the repository as visual references. The values shown in those images are sample data, not records preloaded into the database.
+The existing dashboard, projects and test-case mockups are retained as UI references. Their sample counts and historical dates are illustrative only.
