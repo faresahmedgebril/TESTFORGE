@@ -1,0 +1,118 @@
+erDiagram
+  USERS ||--o{ USER_ROLES : has
+  ROLES ||--o{ USER_ROLES : grants
+  USERS ||--o{ PROJECT_MEMBERS : joins
+  PROJECTS ||--o{ PROJECT_MEMBERS : contains
+  PROJECTS ||--o{ REQUIREMENTS : defines
+  PROJECTS ||--o{ TEST_SUITES : owns
+  TEST_SUITES ||--o{ TEST_CASES : groups
+  TEST_CASES ||--o{ TEST_STEPS : contains
+  REQUIREMENTS ||--o{ REQUIREMENT_TEST_CASES : maps
+  TEST_CASES ||--o{ REQUIREMENT_TEST_CASES : maps
+  PROJECTS ||--o{ TEST_PLANS : plans
+  TEST_PLANS ||--o{ TEST_PLAN_CASES : includes
+  TEST_CASES ||--o{ TEST_PLAN_CASES : selected
+  TEST_PLANS ||--o{ TEST_RUNS : produces
+  TEST_RUNS ||--o{ TEST_RESULTS : records
+  TEST_CASES ||--o{ TEST_RESULTS : executed
+  PROJECTS ||--o{ DEFECTS : tracks
+  TEST_CASES ||--o{ DEFECTS : references
+  TEST_RESULTS o|--o{ DEFECTS : may_raise
+  USERS o|--o{ TEST_RUNS : executes
+  USERS o|--o{ TEST_RESULTS : records
+  USERS o|--o{ DEFECTS : reports
+  USERS o|--o{ AUDIT_LOGS : acts
+
+  USERS {
+    bigint id PK
+    varchar email UK
+    varchar password_hash
+    varchar display_name
+    boolean active
+  }
+  ROLES {
+    bigint id PK
+    varchar role_code UK
+  }
+  USER_ROLES {
+    bigint user_id PK, FK
+    bigint role_id PK, FK
+  }
+  PROJECTS {
+    bigint id PK
+    varchar project_key UK
+    varchar name
+    varchar status
+  }
+  PROJECT_MEMBERS {
+    bigint project_id PK, FK
+    bigint user_id PK, FK
+  }
+  REQUIREMENTS {
+    bigint id PK
+    bigint project_id FK
+    varchar requirement_key
+    varchar priority
+    varchar status
+  }
+  TEST_SUITES {
+    bigint id PK
+    bigint project_id FK
+    varchar name
+  }
+  TEST_CASES {
+    bigint id PK
+    bigint suite_id FK
+    varchar test_case_key
+    varchar priority
+    varchar status
+  }
+  TEST_STEPS {
+    bigint id PK
+    bigint test_case_id FK
+    int step_order
+    text action
+    text expected_result
+  }
+  REQUIREMENT_TEST_CASES {
+    bigint requirement_id PK, FK
+    bigint test_case_id PK, FK
+  }
+  TEST_PLANS {
+    bigint id PK
+    bigint project_id FK
+    varchar name
+  }
+  TEST_PLAN_CASES {
+    bigint test_plan_id PK, FK
+    bigint test_case_id PK, FK
+  }
+  TEST_RUNS {
+    bigint id PK
+    bigint test_plan_id FK
+    bigint executed_by FK
+    datetime created_at
+  }
+  TEST_RESULTS {
+    bigint id PK
+    bigint test_run_id FK
+    bigint test_case_id FK
+    varchar outcome
+    text actual_result
+  }
+  DEFECTS {
+    bigint id PK
+    bigint project_id FK
+    bigint test_case_id FK
+    bigint test_result_id FK
+    varchar severity
+    varchar priority
+    varchar status
+  }
+  AUDIT_LOGS {
+    bigint id PK
+    bigint actor_user_id FK
+    varchar entity_type
+    bigint entity_id
+    datetime created_at
+  }
