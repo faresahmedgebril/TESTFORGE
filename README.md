@@ -22,12 +22,12 @@ TESTFORGE manages the complete quality workflow: requirements â†’ test design â†
 | Language | Java 25 LTS |
 | Desktop client | JavaFX 25 |
 | API | Spring Boot 4.2.0 |
-| Database | MySQL 8.4 LTS |
-| Persistence | Java JDBC + Flyway SQL migrations |
+| Database | MariaDB 10.11 LTS line |
+| Persistence | Java JDBC + MariaDB Connector/J 4.0.0 + Flyway SQL migrations |
 | Build | Maven |
 | Automated tests | JUnit 6.1.3 |
 
-The UI, API and business logic are Java. SQL is used for the relational schema and database queries; it is not possible to define a relational database schema in Java alone.
+The UI, API and business logic are Java. SQL is used for the relational schema and database queries; it is not possible to define a relational database schema in Java alone. The existing XAMPP MariaDB instance can be used for local development; keep its current port in local, untracked configuration.
 
 ## Architecture
 
