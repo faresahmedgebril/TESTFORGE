@@ -1,0 +1,23 @@
+name: TestForge JavaFX Maven CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Extract complete JavaFX source project
+        run: unzip -q implementation/TESTFORGE-implementation.zip -d .
+      - name: Compile and run JUnit tests
+        run: mvn --batch-mode --no-transfer-progress -f TESTFORGE/pom.xml clean test
