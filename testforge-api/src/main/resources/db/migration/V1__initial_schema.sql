@@ -171,13 +171,28 @@ CREATE TABLE test_runs (
     INDEX ix_test_runs_status (status, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE test_run_cases (
+    test_run_id BIGINT NOT NULL,
+    test_case_id BIGINT NOT NULL,
+    execution_order INT NOT NULL,
+    current_status VARCHAR(20) NOT NULL DEFAULT 'NOT_RUN',
+    PRIMARY KEY (test_run_id, test_case_id),
+    CONSTRAINT uq_run_case_order UNIQUE (test_run_id, execution_order),
+    CONSTRAINT fk_run_cases_run FOREIGN KEY (test_run_id) REFERENCES test_runs(test_run_id),
+    CONSTRAINT fk_run_cases_case FOREIGN KEY (test_case_id) REFERENCES test_cases(test_case_id),
+    CONSTRAINT ck_run_case_order CHECK (execution_order > 0),
+    CONSTRAINT ck_run_case_status CHECK (current_status IN ('NOT_RUN', 'PASS', 'FAIL', 'BLOCKED')),
+    INDEX ix_run_cases_case (test_case_id, test_run_id),
+    INDEX ix_run_cases_status (test_run_id, current_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE test_executions (
     execution_id BIGINT NOT NULL AUTO_INCREMENT,
     test_run_id BIGINT NOT NULL,
     test_case_id BIGINT NOT NULL,
     attempt_no INT NOT NULL,
     executed_by BIGINT NOT NULL,
-    result VARCHAR(20) NOT NULL DEFAULT 'NOT_RUN',
+    result VARCHAR(20) NOT NULL,
     actual_result TEXT NULL,
     notes TEXT NULL,
     started_at TIMESTAMP NULL,
@@ -185,11 +200,11 @@ CREATE TABLE test_executions (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (execution_id),
     CONSTRAINT uq_execution_attempt UNIQUE (test_run_id, test_case_id, attempt_no),
-    CONSTRAINT fk_executions_run FOREIGN KEY (test_run_id) REFERENCES test_runs(test_run_id),
-    CONSTRAINT fk_executions_case FOREIGN KEY (test_case_id) REFERENCES test_cases(test_case_id),
+    CONSTRAINT fk_executions_run_case FOREIGN KEY (test_run_id, test_case_id)
+        REFERENCES test_run_cases(test_run_id, test_case_id),
     CONSTRAINT fk_executions_executor FOREIGN KEY (executed_by) REFERENCES users(user_id),
     CONSTRAINT ck_execution_attempt CHECK (attempt_no > 0),
-    CONSTRAINT ck_execution_result CHECK (result IN ('NOT_RUN', 'PASS', 'FAIL', 'BLOCKED')),
+    CONSTRAINT ck_execution_result CHECK (result IN ('PASS', 'FAIL', 'BLOCKED')),
     CONSTRAINT ck_execution_dates CHECK (finished_at IS NULL OR started_at IS NULL OR finished_at >= started_at),
     INDEX ix_executions_run_result (test_run_id, result),
     INDEX ix_executions_case (test_case_id, created_at)
