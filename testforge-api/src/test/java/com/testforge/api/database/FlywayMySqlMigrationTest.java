@@ -50,7 +50,7 @@ class FlywayMySqlMigrationTest {
                             + "AND constraint_type = 'FOREIGN KEY'"));
 
             assertEquals(1, count(statement,
-                    "SELECT COUNT(*) FROM information_schema.statistics "
+                    "SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics "
                             + "WHERE table_schema = DATABASE() "
                             + "AND table_name = 'test_executions' "
                             + "AND index_name = 'uq_execution_attempt'"));
