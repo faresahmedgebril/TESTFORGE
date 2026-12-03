@@ -22,6 +22,7 @@ public final class WorkspaceController {
 
     private WorkspaceService service;
     private Runnable onLogout;
+    private final List<ComboBox<Project>> projectSelectors=new ArrayList<>();
     @FXML private Label statusLabel;
 
     public void configure(SessionUser user,Runnable logout){
@@ -76,10 +77,24 @@ public final class WorkspaceController {
         catch(Exception e){statusLabel.setText(message(e));}
         combo.setPromptText("Select project");combo.setPrefWidth(240);
         if(!combo.getItems().isEmpty())combo.getSelectionModel().selectFirst();
+        projectSelectors.add(combo);
         return combo;
     }
     private long projectId(ComboBox<Project> combo){
         Project p=combo.getValue();if(p==null)throw new IllegalArgumentException("Select a project first.");return p.projectId();
+    }
+    private void refreshProjectSelectors(long preferredProjectId)throws Exception{
+        List<Project> available=service.projects();
+        for(ComboBox<Project> selector:projectSelectors){
+            Long previous=selector.getValue()==null?null:selector.getValue().projectId();
+            selector.setItems(FXCollections.observableArrayList(available));
+            Project target=null;
+            if(preferredProjectId>0)target=available.stream().filter(p->p.projectId()==preferredProjectId).findFirst().orElse(null);
+            if(target==null&&previous!=null)target=available.stream().filter(p->p.projectId()==previous).findFirst().orElse(null);
+            if(target==null&&!available.isEmpty())target=available.get(0);
+            if(target!=null)selector.getSelectionModel().select(target);
+            else selector.getSelectionModel().clearSelection();
+        }
     }
     private <T> TableView<T> table(List<T> values,Column<T>... columns){
         TableView<T> view=new TableView<>(FXCollections.observableArrayList(values));
@@ -116,7 +131,8 @@ public final class WorkspaceController {
             col("Status",Project::status),col("Description",p->p.description()==null?"":p.description()));
         if(service.user().isAdmin()){
             form.getChildren().addAll(row(key,name),row(description,button("Create project",()->{
-                service.createProject(key.getText(),name.getText(),description.getText());
+                Project created=service.createProject(key.getText(),name.getText(),description.getText());
+                refreshProjectSelectors(created.projectId());
                 key.clear();name.clear();description.clear();listing.setItems(FXCollections.observableArrayList(loadProjects()));
             })));
             root.getChildren().add(form);
@@ -176,12 +192,12 @@ public final class WorkspaceController {
         TableView<Requirement> listing=table(List.of(),col("Key",Requirement::requirementKey),
             col("Title",Requirement::title),col("Priority",Requirement::priority),col("Status",Requirement::status));
         UiAction refresh=()->listing.setItems(FXCollections.observableArrayList(service.requirements(projectId(project))));
-        project.setOnAction(e->safe(refresh));
+        project.setOnAction(e->{if(project.getValue()!=null)safe(refresh);});
         VBox form=card("Add requirement");
         form.getChildren().addAll(row(project,key,title,priority),description,
             button("Save requirement",()->{service.createRequirement(projectId(project),key.getText(),title.getText(),description.getText(),priority.getValue());
                 key.clear();title.clear();description.clear();refresh.run();}));
-        root.getChildren().addAll(form,listing);safe(refresh);return root;
+        root.getChildren().addAll(form,listing);if(project.getValue()!=null)safe(refresh);else statusLabel.setText("Create a project first.");return root;
     }
 
     private Node testCasesPage(){
@@ -197,7 +213,7 @@ public final class WorkspaceController {
         TableView<TestCase> listing=table(List.of(),col("Key",TestCase::caseKey),col("Title",TestCase::title),
             col("Priority",TestCase::priority),col("Status",TestCase::status));
         UiAction refresh=()->listing.setItems(FXCollections.observableArrayList(service.testCases(projectId(project))));
-        project.setOnAction(e->safe(refresh));
+        project.setOnAction(e->{if(project.getValue()!=null)safe(refresh);});
         VBox form=card("Create test case");
         form.getChildren().addAll(row(project,key,title,priority),row(preconditions,expected),
             row(step,testData,requirementId),button("Save test case",()->{
@@ -206,7 +222,7 @@ public final class WorkspaceController {
                     expected.getText(),priority.getValue(),step.getText(),testData.getText(),req);
                 key.clear();title.clear();preconditions.clear();expected.clear();step.clear();testData.clear();requirementId.clear();refresh.run();
             }));
-        root.getChildren().addAll(form,listing);safe(refresh);return root;
+        root.getChildren().addAll(form,listing);if(project.getValue()!=null)safe(refresh);else statusLabel.setText("Create a project first.");return root;
     }
 
     private Node runsPage(){
@@ -218,7 +234,7 @@ public final class WorkspaceController {
         TableView<RunCase> cases=table(List.of(),col("Case",RunCase::caseKey),col("Title",RunCase::title),
             col("Result",RunCase::result),col("Actual result",c->c.actualResult()==null?"":c.actualResult()));
         UiAction refreshRuns=()->runs.setItems(FXCollections.observableArrayList(service.testRuns(projectId(project))));
-        project.setOnAction(e->safe(refreshRuns));
+        project.setOnAction(e->{if(project.getValue()!=null)safe(refreshRuns);});
         ComboBox<String> result=new ComboBox<>(FXCollections.observableArrayList("PASS","FAIL","BLOCKED"));
         result.getSelectionModel().select("PASS");
         TextField actual=input("Actual result (required for FAIL)");
@@ -245,7 +261,10 @@ public final class WorkspaceController {
             cases.setItems(FXCollections.observableArrayList(service.runCases(id)));actual.clear();notes.clear();
         });
         execute.getChildren().addAll(row(result,actual,notes),row(refreshCases,saveResult));
-        root.getChildren().addAll(runForm,runs,execute,cases);safe(refreshRuns);return root;
+        runs.getSelectionModel().selectedItemProperty().addListener((obs,oldValue,selected)->{
+            if(selected!=null){runId.setText(Long.toString(selected.testRunId()));safe(()->cases.setItems(FXCollections.observableArrayList(service.runCases(selected.testRunId()))));}
+        });
+        root.getChildren().addAll(runForm,runs,execute,cases);if(project.getValue()!=null)safe(refreshRuns);else statusLabel.setText("Create a project first.");return root;
     }
 
     private Node defectsPage(){
@@ -260,7 +279,7 @@ public final class WorkspaceController {
         TableView<Defect> listing=table(List.of(),col("Key",Defect::defectKey),col("Title",Defect::title),
             col("Severity",Defect::severity),col("Priority",Defect::priority),col("Status",Defect::status));
         UiAction refresh=()->listing.setItems(FXCollections.observableArrayList(service.defects(projectId(project))));
-        project.setOnAction(e->safe(refresh));
+        project.setOnAction(e->{if(project.getValue()!=null)safe(refresh);});
         VBox create=card("Report defect");
         create.getChildren().addAll(row(project,sourceRunCase,key,title),row(severity,priority,environment),
             description,steps,row(expected,actual),button("Create defect",()->{
@@ -281,7 +300,7 @@ public final class WorkspaceController {
             Defect d=listing.getSelectionModel().getSelectedItem();if(d==null)throw new IllegalArgumentException("Select a defect.");
             service.addDefectComment(d.defectId(),comment.getText());comment.clear();
         })));
-        root.getChildren().addAll(create,listing,update);safe(refresh);return root;
+        root.getChildren().addAll(create,listing,update);if(project.getValue()!=null)safe(refresh);else statusLabel.setText("Create a project first.");return root;
     }
 
     private Node reportsPage(){
@@ -289,9 +308,16 @@ public final class WorkspaceController {
         Label output=new Label("Select a project and generate the quality summary.");output.setWrapText(true);
         Button generate=button("Generate summary",()->{
             ProjectSummary s=service.report(projectId(project));
-            output.setText("Execution summary\nTotal test executions: "+s.total()+"\nPassed: "+s.passed()
-                +"\nFailed: "+s.failed()+"\nBlocked: "+s.blocked()+"\nNot run: "+s.notRun()
-                +"\nOpen defects: "+s.openDefects()+"\nPass rate: "+s.passRate()+"%");
+            output.setText("Execution summary
+Total test executions: "+s.total()+"
+Passed: "+s.passed()
+                +"
+Failed: "+s.failed()+"
+Blocked: "+s.blocked()+"
+Not run: "+s.notRun()
+                +"
+Open defects: "+s.openDefects()+"
+Pass rate: "+s.passRate()+"%");
         });
         VBox card=card("Project report");card.getChildren().addAll(row(project,generate),output);
         root.getChildren().add(card);return root;
