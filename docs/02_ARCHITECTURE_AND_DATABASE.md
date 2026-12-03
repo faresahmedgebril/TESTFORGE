@@ -7,17 +7,17 @@
 
 | Concern | Choice | Reason |
 |---|---|---|
-| Language | Java 21 LTS | Stable baseline and broad library compatibility |
+| Language | Java 25 LTS | Stable baseline and broad library compatibility |
 | Build | Maven | Reproducible builds and dependency management |
-| Desktop UI | JavaFX | Native Java UI; no HTML/JavaScript frontend |
-| Backend | Spring Boot REST API | Centralizes business rules, authorization and transactions |
+| Desktop UI | JavaFX 25 | Native Java UI; no HTML/JavaScript frontend |
+| Backend | Spring Boot 4.2 REST API | Centralizes business rules, authorization and transactions |
 | Persistence | Spring Data JPA / Hibernate | Typed repositories and relational mapping |
 | Database | MySQL 8.x with InnoDB | Relational constraints, transactions and indexing |
 | Schema migration | Flyway | Versioned, reviewable database changes |
 | Security | Spring Security + BCrypt + short-lived access token | Central authorization and password protection |
 | Validation | Jakarta Bean Validation | Consistent request validation |
-| Unit tests | JUnit 5 + Mockito | Fast isolated service/domain tests |
-| API/database tests | Spring Boot Test + Testcontainers where available | Verify real integration behaviour |
+| Unit tests | JUnit Jupiter + Mockito (versions managed by the Spring Boot BOM) | Fast isolated service/domain tests |
+| API/database tests | Spring Boot 4.2 Test + Testcontainers where available | Verify real integration behaviour |
 | UI tests | TestFX | JavaFX interaction tests |
 | Coverage | JaCoCo | Coverage reporting, not a substitute for assertions |
 | Logging | SLF4J / Logback | Consistent diagnostics without sensitive data |
@@ -175,3 +175,8 @@ Use EXPLAIN with representative data before adding indexes. Indexes consume stor
 - Keep secrets in environment variables or ignored local configuration.
 - Never commit tokens, passwords, production data or real user evidence.
 - Record security-sensitive role, membership and defect-state changes in audit_logs.
+
+
+## 10. Version baseline and licensing note
+
+The current repository baseline targets **JDK 25 LTS + JavaFX 25 + Spring Boot 4.2.0**. Spring Boot 4.2.0 supports Java 17 through 27 and Maven 3.6.3 or later. JavaFX 25 is an LTS line and runs on JDK 25. Use a current OpenJDK distribution such as Eclipse Temurin for development, and pin exact patch updates in CI once the team freezes the environment.
