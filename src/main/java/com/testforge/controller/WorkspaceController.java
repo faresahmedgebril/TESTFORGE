@@ -60,10 +60,11 @@ public final class WorkspaceController {
 
     private TextField input(String hint){TextField f=new TextField();f.setPromptText(hint);f.setPrefWidth(170);return f;}
     private TextArea area(String hint){TextArea a=new TextArea();a.setPromptText(hint);a.setPrefRowCount(2);a.setWrapText(true);return a;}
-    private Button button(String text,Runnable action){Button b=new Button(text);b.setOnAction(e->safe(action));return b;}
+    @FunctionalInterface private interface UiAction { void run() throws Exception; }
+    private Button button(String text,UiAction action){Button b=new Button(text);b.setOnAction(e->safe(action));return b;}
     private HBox row(Node... nodes){HBox h=new HBox(8,nodes);h.getStyleClass().add("form-row");return h;}
     private void success(String text){statusLabel.setText(text);statusLabel.setStyle("-fx-text-fill: #47735c;");}
-    private void safe(Runnable action){
+    private void safe(UiAction action){
         try{action.run();success("Operation completed.");}
         catch(Exception e){statusLabel.setText(message(e));statusLabel.setStyle("-fx-text-fill: #a13d3d;");
             Alert a=new Alert(AlertType.ERROR);a.setTitle("TESTFORGE");a.setHeaderText("Operation failed");a.setContentText(message(e));a.showAndWait();}
@@ -174,7 +175,7 @@ public final class WorkspaceController {
         TextArea description=area("Requirement description / acceptance criteria");
         TableView<Requirement> listing=table(List.of(),col("Key",Requirement::requirementKey),
             col("Title",Requirement::title),col("Priority",Requirement::priority),col("Status",Requirement::status));
-        Runnable refresh=()->listing.setItems(FXCollections.observableArrayList(service.requirements(projectId(project))));
+        UiAction refresh=()->listing.setItems(FXCollections.observableArrayList(service.requirements(projectId(project))));
         project.setOnAction(e->safe(refresh));
         VBox form=card("Add requirement");
         form.getChildren().addAll(row(project,key,title,priority),description,
@@ -216,7 +217,7 @@ public final class WorkspaceController {
             col("Environment",TestRun::environment),col("Status",TestRun::status));
         TableView<RunCase> cases=table(List.of(),col("Case",RunCase::caseKey),col("Title",RunCase::title),
             col("Result",RunCase::result),col("Actual result",c->c.actualResult()==null?"":c.actualResult()));
-        Runnable refreshRuns=()->runs.setItems(FXCollections.observableArrayList(service.testRuns(projectId(project))));
+        UiAction refreshRuns=()->runs.setItems(FXCollections.observableArrayList(service.testRuns(projectId(project))));
         project.setOnAction(e->safe(refreshRuns));
         ComboBox<String> result=new ComboBox<>(FXCollections.observableArrayList("PASS","FAIL","BLOCKED"));
         result.getSelectionModel().select("PASS");
