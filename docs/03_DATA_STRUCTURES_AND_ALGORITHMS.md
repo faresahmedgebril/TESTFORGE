@@ -87,3 +87,18 @@ Record environment, database version, seed, query plan and measurement method. I
 - Complexity explanation for each operation.
 - Before/after comparison for at least one naïve O(n²) approach improved to expected O(n).
 - A note distinguishing in-memory data-structure complexity from database indexes and query plans.
+
+
+## 6. Implemented domain examples in this branch
+
+| Structure | Implementation | Unit-test evidence |
+|---|---|---|
+| HashSet + ArrayDeque | RunQueueBuilder validates unique positive case IDs and preserves FIFO order | RunQueueBuilderTest |
+| HashMap + HashSet | TraceabilityIndexBuilder builds requirement-to-case adjacency sets and collapses duplicate links | TraceabilityIndexBuilderTest |
+| PriorityQueue | DefectTriageQueue retrieves the most severe/highest-priority/oldest defect first | DefectTriageQueueTest |
+| TreeMap + EnumMap | ExecutionTrendAggregator returns chronological daily run-case metrics | ExecutionTrendAggregatorTest |
+| LinkedHashMap | RunCaseStatusDistribution returns a stable Not Run / Pass / Fail / Blocked order | RunCaseStatusDistributionTest |
+| Comparator | DefectTriageOrder guarantees stable ordering, including deterministic tie-breakers | DefectTriageOrderTest |
+| Set-based coverage | RequirementCoverageCalculator counts requirements with at least one linked active test case | RequirementCoverageCalculatorTest |
+
+These are pure Java domain utilities. They can be tested without a UI, HTTP server, or database, which keeps algorithm correctness independent of infrastructure.
