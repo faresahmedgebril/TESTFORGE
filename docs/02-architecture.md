@@ -2,7 +2,7 @@
 
 ## 1. Architecture decision
 
-Use a **JavaFX desktop client + Java Spring Boot REST API + MySQL**. This keeps application code in Java, supports multiple users against one central data store, and prevents database credentials from being embedded in every desktop installation.
+Use a **JavaFX desktop client + Java Spring Boot REST API + MariaDB**. This keeps application code in Java, supports multiple users against one central data store, and prevents database credentials from being embedded in every desktop installation.
 
 ## 2. Technology baseline
 
@@ -11,8 +11,8 @@ Use a **JavaFX desktop client + Java Spring Boot REST API + MySQL**. This keeps 
 | JDK | Java 25 LTS | Current LTS line |
 | Desktop UI | JavaFX 25 | Native Java UI; designed for JDK 25 |
 | API | Spring Boot 4.2.0 | Java REST API, validation, security and dependency injection |
-| Database | MySQL 8.4 LTS | Relational DBMS with constraints, indexes and transactions |
-| Persistence | JDBC + Flyway | Explicit SQL and ordered, versioned migrations |
+| Database | MariaDB 10.11 LTS line | Relational DBMS with constraints, indexes and transactions |
+| Persistence | JDBC + MariaDB Connector/J 4.0.0 + Flyway | Explicit SQL and ordered, versioned migrations |
 | Build | Maven multi-module | Shared build and dependency management |
 | Tests | JUnit 6.1.3 | Unit and integration test foundation |
 
@@ -43,11 +43,11 @@ Tests should live beside the module they validate under `src/test/java`. Avoid a
 ## 4. Dependency direction
 
 - Desktop → Common (DTOs/enums) and HTTP API client.
-- API → Common, Data Structures, JDBC/MySQL, Flyway and Spring Boot.
+- API → Common, Data Structures, JDBC/MariaDB, Flyway and Spring Boot.
 - Data Structures → Java standard library only.
 - Common → Java standard library only.
 - Common and Data Structures must not depend on JavaFX or Spring.
-- The desktop client must not depend on MySQL Connector/J.
+- The desktop client must not depend on MariaDB Connector/J.
 
 ## 5. Runtime request flow
 
@@ -89,9 +89,9 @@ Endpoint names are proposed contracts; confirm them in the API design before imp
 
 Use a consistent API error shape with a stable error code, human-readable message, field errors when relevant, and a correlation/request ID. Do not expose SQL, stack traces, secrets or internal database details to the desktop client.
 
-## 9. Official version references
+## 9. Local database development\n\nUse the existing XAMPP MariaDB 10.11.x service for local development. The previously configured local port was 3307; confirm it in XAMPP before running the API. Keep the JDBC URL and credentials in local environment variables or an untracked profile. For local-only development without TLS, Connector/J 4.0 supports an explicit local `sslMode=disable`; do not disable TLS for remote/production connections. The MariaDB 4.0 connector defaults to TLS verification, so development and production connection settings must be kept separate.\n\n## 10. Official version references
 
-- Oracle identifies JDK 25 as the latest LTS release: https://www.oracle.com/java/technologies/downloads/
+- Oracle identifies JDK 25 as the latest LTS release: https://www.oracle.com/java/technologies/downloads/\n- MariaDB 10.11 LTS maintenance information: https://mariadb.org/about/\n- MariaDB Connector/J 4.0.0 stable release: https://mariadb.org/connector-java/all-releases/
 - JavaFX 25 is designed for JDK 25: https://docs.oracle.com/en/java/java-components/javafx/25/release-notes/
 - Spring Boot 4.2.0 announcement: https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/
 - MySQL Connector/J 26.10.0 is recommended and supports MySQL 8.4 and later: https://dev.mysql.com/doc/relnotes/connector-j/en/news-26-10-0.html
