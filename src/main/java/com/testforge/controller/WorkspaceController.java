@@ -196,7 +196,7 @@ public final class WorkspaceController {
         priority.getSelectionModel().select("MEDIUM");
         TableView<TestCase> listing=table(List.of(),col("Key",TestCase::caseKey),col("Title",TestCase::title),
             col("Priority",TestCase::priority),col("Status",TestCase::status));
-        Runnable refresh=()->listing.setItems(FXCollections.observableArrayList(service.testCases(projectId(project))));
+        UiAction refresh=()->listing.setItems(FXCollections.observableArrayList(service.testCases(projectId(project))));
         project.setOnAction(e->safe(refresh));
         VBox form=card("Create test case");
         form.getChildren().addAll(row(project,key,title,priority),row(preconditions,expected),
@@ -259,7 +259,7 @@ public final class WorkspaceController {
         priority.getSelectionModel().select("MEDIUM");
         TableView<Defect> listing=table(List.of(),col("Key",Defect::defectKey),col("Title",Defect::title),
             col("Severity",Defect::severity),col("Priority",Defect::priority),col("Status",Defect::status));
-        Runnable refresh=()->listing.setItems(FXCollections.observableArrayList(service.defects(projectId(project))));
+        UiAction refresh=()->listing.setItems(FXCollections.observableArrayList(service.defects(projectId(project))));
         project.setOnAction(e->safe(refresh));
         VBox create=card("Report defect");
         create.getChildren().addAll(row(project,sourceRunCase,key,title),row(severity,priority,environment),
