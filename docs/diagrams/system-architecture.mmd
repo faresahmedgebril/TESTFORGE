@@ -1,0 +1,25 @@
+flowchart LR
+  subgraph Desktop["JavaFX Desktop Client"]
+    UI["Views / Screens"]
+    VC["View Controllers"]
+    HTTP["Java HttpClient"]
+    UI --> VC --> HTTP
+  end
+
+  subgraph API["Spring Boot API"]
+    REST["REST Controllers"]
+    SEC["Authentication / RBAC"]
+    SVC["Service Layer"]
+    REP["JDBC Repositories"]
+    REST --> SEC --> SVC --> REP
+  end
+
+  COMMON["Common DTOs / Enums"]
+  DS["Custom Data Structures"]
+  DB[("MySQL 8.4")]
+
+  HTTP --> REST
+  COMMON -. shared contracts .- VC
+  COMMON -. shared contracts .- REST
+  SVC --> DS
+  REP --> DB
