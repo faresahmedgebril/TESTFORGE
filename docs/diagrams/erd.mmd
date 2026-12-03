@@ -1,0 +1,20 @@
+erDiagram
+  USERS ||--o{ USER_ROLES : has
+  ROLES ||--o{ USER_ROLES : grants
+  USERS ||--o{ PROJECT_MEMBERS : joins
+  PROJECTS ||--o{ PROJECT_MEMBERS : contains
+  PROJECTS ||--o{ REQUIREMENTS : defines
+  PROJECTS ||--o{ TEST_SUITES : owns
+  TEST_SUITES ||--o{ TEST_CASES : groups
+  TEST_CASES ||--o{ TEST_STEPS : contains
+  REQUIREMENTS ||--o{ REQUIREMENT_TEST_CASES : maps
+  TEST_CASES ||--o{ REQUIREMENT_TEST_CASES : maps
+  PROJECTS ||--o{ TEST_PLANS : plans
+  TEST_PLANS ||--o{ TEST_PLAN_CASES : includes
+  TEST_CASES ||--o{ TEST_PLAN_CASES : selected
+  TEST_PLANS ||--o{ TEST_RUNS : produces
+  TEST_RUNS ||--o{ TEST_RESULTS : records
+  TEST_CASES ||--o{ TEST_RESULTS : executed
+  PROJECTS ||--o{ DEFECTS : tracks
+  TEST_CASES ||--o{ DEFECTS : references
+  TEST_RESULTS o|--o{ DEFECTS : may_raise

@@ -1,0 +1,13 @@
+flowchart TD
+  UR["User Requirements"] --> SR["System Requirements"]
+  SR --> HLD["High-Level Design"]
+  HLD --> LLD["Detailed Design"]
+  LLD --> CODE["CODING"]
+  CODE --> UT["Unit Testing"]
+  UT --> IT["Integration Testing"]
+  IT --> ST["System Testing"]
+  ST --> AT["Acceptance Testing"]
+  UR -. acceptance criteria .-> AT
+  SR -. system behavior .-> ST
+  HLD -. module interactions .-> IT
+  LLD -. class methods .-> UT
