@@ -1,0 +1,14 @@
+flowchart TB
+  UR["User / Business Requirements"] --> SR["System Requirements"]
+  SR --> HLD["High-Level Architecture"]
+  HLD --> LLD["Detailed Design: classes, APIs, schema"]
+  LLD --> CODE["CODING"]
+  CODE --> UT["Unit Testing"]
+  UT --> IT["Integration Testing"]
+  IT --> ST["System Testing"]
+  ST --> AT["Acceptance Testing"]
+
+  UR -. "acceptance criteria" .-> AT
+  SR -. "system behavior" .-> ST
+  HLD -. "module/API/database contracts" .-> IT
+  LLD -. "class/component behavior" .-> UT
