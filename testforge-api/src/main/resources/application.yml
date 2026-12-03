@@ -6,9 +6,9 @@ spring:
   application:
     name: testforge-api
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/testforge?serverTimezone=UTC}
+    url: ${DB_URL:jdbc:mysql://localhost:3308/testforge?serverTimezone=UTC}
     username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:}
+    password: ${DB_PASSWORD:dev-root-password-change-me}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     open-in-view: false
