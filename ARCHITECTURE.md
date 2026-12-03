@@ -1,175 +1,112 @@
-# TESTFORGE — System Architecture
+# TESTFORGE — Active Architecture
 
-## 1. Architecture decision
+## 1. Technology decision
 
-Build TESTFORGE as **one Java desktop application using JavaFX and MySQL**.
+TESTFORGE's active MVP is a **Java 21 desktop application** built with JavaFX, FXML, CSS, JDBC and MySQL 8.x. The older project handbook describes a Spring Boot / Thymeleaf web concept; it remains a historical requirements reference only. Do not build a REST API, React client, Spring service or ORM for this version.
 
-The application uses JDBC to read and write data. It does not need a REST API, Spring Boot, microservices, Docker, or a separate backend server for the current project scope.
-
-The goal is a design that is easy for six developers to understand, build, explain, and test.
-
-## 2. High-level architecture
-
-```mermaid
-flowchart TD
-    U["User"] --> V["JavaFX Views (FXML + CSS)"]
-    V --> C["Controllers"]
-    C --> S["Services"]
-    S --> D["DAO / JDBC"]
-    D --> DB[("MySQL Database")]
-    M["Model Classes"] -. used by .-> C
-    M -. used by .-> S
-    M -. used by .-> D
-    DS["Custom Data Structures"] -. used by .-> S
-```
-
-### What happens when a user clicks Save?
-
-1. The user enters information in a JavaFX screen.
-2. The screen's controller reads the input.
-3. The controller calls the correct service.
-4. The service validates the data and applies the business rule.
-5. The service calls a DAO method.
-6. The DAO uses JDBC and a prepared statement to run SQL.
-7. MySQL saves the data.
-8. The service returns a result and the controller updates the screen.
-
-**Important:** a controller never writes SQL. A service never contains SQL. A DAO never decides whether a user is allowed to perform a business action.
-
-## 3. Layers in simple words
-
-| Layer | Responsibility | Example |
-|---|---|---|
-| View | What the user sees | Login screen, dashboard, test-case form |
-| Controller | Handles screen actions | LoginController |
-| Service | Applies rules and validates data | TestCaseService |
-| DAO | Reads/writes database records | TestCaseDAO |
-| Model | Holds application data | TestCase, TestStep, Defect |
-| Data Structures | Organizes data in memory | Stack, linked list, queue |
-| Database | Stores permanent records | MySQL tables |
-
-## 4. Recommended Java project structure
-
-Keep it as one Maven project. Do not split it into many Maven modules at the start.
-
-```
-TESTFORGE/
-├── pom.xml
-├── README.md
-├── ARCHITECTURE.md
-├── docs/
-│   ├── 01-requirements.md
-│   ├── 02-architecture.md
-│   ├── 03-database-design.md
-│   ├── 04-data-structures.md
-│   ├── 05-v-model-testing.md
-│   ├── 06-team-allocation.md
-│   ├── 07-development-workflow.md
-│   ├── 08-code-walkthrough-ar.md
-│   └── diagrams/
-├── src/
-│   ├── main/
-│   │   ├── java/com/testforge/
-│   │   │   ├── app/             # Application entry point
-│   │   │   ├── controller/      # JavaFX screen controllers
-│   │   │   ├── model/           # User, Project, TestCase, Defect...
-│   │   │   ├── service/         # Business rules
-│   │   │   ├── dao/             # JDBC and SQL operations
-│   │   │   ├── datastructure/   # Custom data structures
-│   │   │   └── util/            # Validation and small helpers
-│   │   └── resources/
-│   │       ├── fxml/            # JavaFX screens
-│   │       ├── css/             # Stylesheets
-│   │       └── db/              # SQL migration scripts
-│   └── test/
-│       └── java/com/testforge/  # JUnit tests
-└── .gitignore
-```
-
-Add packages only when a real feature needs them. Avoid empty layers and folders created only for appearance.
-
-## 5. Main screens
-
-1. **Login:** username/email and password.
-2. **Dashboard:** project summary, execution status, open defects.
-3. **Projects:** create project, view modules, manage members.
-4. **Requirements:** add requirements and acceptance criteria.
-5. **Test Design:** suites, cases, preconditions, test data, ordered steps.
-6. **Test Execution:** create a run and record Pass / Fail / Blocked.
-7. **Defects:** report, assign, update status, and retest.
-8. **Reports:** requirement coverage, execution summary, defect summary.
-9. **User Management:** Admin manages accounts and roles.
-
-Build screens in this order: Login → Main Window → Projects/Requirements → Test Design → Execution → Defects → Reports.
-
-## 6. User roles
-
-| Role | Main permissions |
-|---|---|
-| QA Engineer | Manage test cases, execute tests, report defects |
-| Developer | View assigned defects, update defect status, add fix notes |
-| Project Manager | Manage projects and members, view quality dashboards |
-| Admin | Manage users, roles, and global configuration |
-
-Permissions must be checked in the service layer. Hiding a button is not enough.
-
-## 7. Database connection
-
-Use MySQL Connector/J and JDBC.
-
-- Keep the URL, username, and password in an untracked local configuration file or environment variables.
-- Commit only an example configuration with placeholder values.
-- Use `PreparedStatement` for all values received from users.
-- Use `try-with-resources` to close connections, statements, and result sets.
-- Do not keep one global connection open for the entire application.
-- Use transactions for operations that save more than one related record.
-
-Example URL:
+## 2. Runtime architecture
 
 ```text
-jdbc:mysql://localhost:3306/testforge_db
+JavaFX Views (FXML + CSS)
+          ↓
+     Controllers
+          ↓
+      Services  — validation, permissions, business rules
+          ↓
+    DAO / JDBC  — prepared statements, row mapping, transactions
+          ↓
+    MySQL 8.x / InnoDB
 ```
 
-Never commit actual database credentials.
+Controllers handle UI events and refresh views. Services own business rules and authorization. DAOs own SQL and JDBC. Models represent users, projects and workflow values. Do not place SQL in controllers or business rules in FXML.
 
-## 8. Data Structures in the application
+## 3. Package structure
 
-| Structure | Real use | Why it belongs there |
-|---|---|---|
-| Doubly Linked List | Reordering a test case's steps | Supports next/previous traversal and step insertion/removal |
-| Stack | Undo history for unsaved step edits | The latest edit is the first one undone (LIFO) |
-| Circular Queue | Batch test execution | Executes scheduled cases in order (FIFO) |
-| Hash Table | Look up a test case by ID during one run | Fast average lookup in the in-memory batch |
-| Binary Heap | Prioritize high-risk/high-priority test cases | Retrieves the next important test efficiently |
+```text
+com.testforge
+├── app             Application entry point and AppContext
+├── config          Database connection and local configuration
+├── controller      Login and main workspace controllers
+├── model           Session, roles, execution and defect states
+├── service         Authentication, permissions and quality workflows
+├── dao             JDBC repositories / queries
+├── datastructure   Custom list, stack, queue, hash table and heap
+└── util            Password hashing and shared utilities
+```
 
-Do not use these structures as a replacement for database tables or MySQL indexes. Keep each implementation small and test edge cases.
+Resources are under `src/main/resources/fxml` and `src/main/resources/css`. JUnit tests are under `src/test/java`. Keep one Maven project for this MVP.
 
-## 9. Testing approach
+## 4. Screens and data ownership
 
-- **Unit tests:** model validation, service rules, and data structure methods.
-- **DAO/integration tests:** JDBC queries, constraints, and transaction behavior against a test database.
-- **System tests:** complete flows through the JavaFX application and MySQL.
-- **Acceptance tests:** scenarios based on user requirements.
+| Screen | Main database objects |
+|---|---|
+| Login / first Admin | `users` |
+| Dashboard | `vw_project_execution_summary`, `vw_open_defects_by_severity` |
+| Projects / team | `projects`, `project_members`, `users` |
+| Requirements | `requirements`, `requirement_test_cases` |
+| Test Suites | `test_suites` |
+| Test Cases / steps | `test_cases`, `test_case_steps` |
+| Test Runs / execution | `test_runs`, `test_run_cases` |
+| Defects / comments | `defects`, `defect_comments` |
+| Reports / audit | reporting views, `audit_logs` |
 
-## 10. Security and reliability rules
+## 5. Database baseline
 
-- Store password hashes, never plain passwords.
-- Validate user input before saving.
-- Do not build SQL by concatenating user input.
-- Handle database connection errors without crashing the UI.
-- Show useful messages to users; keep technical error details in logs.
-- Do not allow a Developer to perform Admin-only actions by manually triggering a controller method.
-- Keep sample data separate from real project data.
+The active schema is `database/schema.sql`, database name **`testforge`**, matching the user-supplied MySQL 8.x file and ERD. It has 13 tables:
 
-## 11. What we deliberately leave out
+`users`, `projects`, `project_members`, `requirements`, `test_suites`, `test_cases`, `test_case_steps`, `requirement_test_cases`, `test_runs`, `test_run_cases`, `defects`, `defect_comments`, `audit_logs`.
 
-To keep the project understandable and finishable, the first version does not include:
-- Spring Boot or REST APIs.
-- Microservices.
-- Cloud deployment.
-- Complex dependency injection frameworks.
-- ORM frameworks such as Hibernate.
-- Advanced caching or message brokers.
-- AI functionality.
+It also defines `vw_project_execution_summary`, `vw_open_defects_by_severity` and `sp_project_execution_summary`. There are no `roles`, `user_roles`, `test_plans` or `test_results` tables in this baseline. Do not write code against those names without an approved migration.
 
-These are not needed to demonstrate the requested Database, Data Structures, Software Engineering, and Testing concepts.
+The root-level file named `database` in the original repository is an old SQL Server/T-SQL script. Do not import it into MySQL.
+
+## 6. Access model
+
+- `users.global_role`: `ADMIN` or `USER`.
+- `project_members.project_role`: `PROJECT_MANAGER`, `TESTER` or `VIEWER`.
+- Admin manages global accounts.
+- Project Manager manages the project and memberships.
+- Tester can design and execute cases within the project.
+- Viewer has read-only access.
+- Enforce permission checks in the service layer, not only by hiding UI controls.
+
+## 7. Core business rules
+
+1. Requirements, test cases and runs must belong to the same project before trace links are created.
+2. One test case can appear only once in a test run.
+3. PASS / FAIL / BLOCKED results store the executor and execution time.
+4. FAIL requires an actual result or an explanatory execution note.
+5. A defect created from a failed run case stores the source `run_case_id` from the database record.
+6. Defects move through controlled statuses; reopen is explicit.
+7. Projects with execution history are archived, not hard-deleted.
+8. Pass rate = `PASS / (PASS + FAIL + BLOCKED)`. `NOT_RUN` is reported separately.
+9. Important state changes are recorded in `audit_logs`.
+
+## 8. Data structures in the application
+
+| Structure | Workflow role |
+|---|---|
+| Doubly linked list | Ordered in-memory test-step editing |
+| Stack | LIFO draft-step operation |
+| Circular queue | FIFO test-run execution batch |
+| Hash table | In-memory lookup of cases by ID in a batch |
+| Binary heap | Priority ordering before enqueueing test cases |
+
+These structures do not replace relational tables or MySQL indexes. Each has JUnit edge-case tests.
+
+## 9. Database connection and secrets
+
+Example JDBC URL:
+
+```text
+jdbc:mysql://localhost:3306/testforge?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+```
+
+Read configuration from environment variables first, then `~/.testforge/config.properties`. The real password/config file must never be committed. Use a least-privilege MySQL account. Because this is a desktop application connecting directly to MySQL, credentials on a workstation are not a server-side security boundary.
+
+## 10. Verification scope
+
+- Unit tests: custom data structures, PBKDF2 password hashing and pure workflow rules.
+- Integration tests still required against a local MySQL instance: DAO persistence, FK rejection, transactions and report views.
+- System acceptance path: login → project → requirement → test case → test run → FAIL → linked defect → report.
+- Full Maven/JavaFX build and live DB run must be confirmed on a workstation with JDK 21, Maven and MySQL installed.
