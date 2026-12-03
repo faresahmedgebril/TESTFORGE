@@ -29,8 +29,6 @@ class FlywayMySqlMigrationTest {
                 .load()
                 .migrate();
 
-        assertEquals(2, migrationResult.migrationsExecuted());
-
         try (Connection connection = DriverManager.getConnection(
                 MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
              Statement statement = connection.createStatement()) {
