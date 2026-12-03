@@ -1,84 +1,131 @@
 # TESTFORGE
 
-**A Java-based Software Quality Management Platform** connecting QA Engineers, Developers, and Project Managers through one controlled testing workflow.
+**A simple JavaFX-based Software Testing Management System backed by MySQL.**
 
-## Product goal
+TESTFORGE brings QA Engineers, Developers, and Project Managers into one clear workflow: manage requirements, design test cases, execute tests, record defects, and review project quality.
 
-TESTFORGE manages the complete quality workflow: requirements → test design → test execution → defect tracking → quality reporting. It is designed as a six-person academic software project with explicit Database, Data Structures, Software Engineering, and Testing deliverables.
+> Project approach: keep the implementation understandable for a six-person student team. Use plain Java, JavaFX, JDBC, and MySQL. Avoid unnecessary backend services, frameworks, and complicated infrastructure.
 
-## MVP scope
+## What TESTFORGE does
 
-- User authentication and role-based access: QA Engineer, Developer, Project Manager, Admin.
-- Projects, modules and requirement records.
-- Test suites, test cases, ordered test steps and requirement traceability.
-- Test plans, execution runs and Pass / Fail / Blocked results.
-- Defect reports with reproduction steps, expected/actual results, severity and priority.
-- Role-aware dashboards, audit history and quality reports.
+- Manage users, roles, projects, and project requirements.
+- Create test suites, test cases, preconditions, test data, and ordered test steps.
+- Link test cases to requirements through traceability.
+- Create test plans and execution runs.
+- Record **Pass**, **Fail**, and **Blocked** results.
+- Report defects with steps to reproduce, expected result, actual result, severity, and priority.
+- Show dashboards and simple quality reports.
 
-## Proposed technical baseline
+## Technology
 
-| Layer | Technology |
+| Area | Technology |
 |---|---|
-| Language | Java 25 LTS |
-| Desktop client | JavaFX 25 |
-| API | Spring Boot 4.2.0 |
-| Database | MariaDB 10.11 LTS line |
-| Persistence | Java JDBC + MariaDB Connector/J 4.0.0 + Flyway SQL migrations |
+| Programming language | Java |
+| User interface | JavaFX + FXML + CSS |
+| Database | MySQL 8.4 |
+| Database access | JDBC + MySQL Connector/J |
 | Build | Maven |
-| Automated tests | JUnit 6.1.3 |
+| Unit testing | JUnit 5 |
+| Approach | MVC + Service + DAO + V-Model |
 
-The UI, API and business logic are Java. SQL is used for the relational schema and database queries; it is not possible to define a relational database schema in Java alone. The existing XAMPP MariaDB instance can be used for local development; keep its current port in local, untracked configuration.
+The application is a Java desktop program. It connects directly to MySQL through JDBC. There is no Spring Boot service, REST API, or separate backend server in this version.
 
-## Architecture
+## Architecture at a glance
 
-A multi-module Java solution:
+```
+JavaFX Screens (FXML)
+        |
+        v
+Controllers
+        |
+        v
+Services (business rules and validation)
+        |
+        v
+DAO / JDBC (SQL queries and persistence)
+        |
+        v
+      MySQL
+```
 
-- `testforge-common` — shared domain contracts, DTOs and enums.
-- `testforge-datastructures` — custom generic structures used by actual workflows.
-- `testforge-api` — Spring Boot REST API, security, services, JDBC repositories and migrations.
-- `testforge-desktop` — JavaFX client consuming the API.
+- **Model:** Java classes representing users, projects, requirements, test cases, runs, results, and defects.
+- **View:** JavaFX screens written in FXML and styled with CSS.
+- **Controller:** handles screen actions and calls services.
+- **Service:** contains the business rules; it does not write SQL.
+- **DAO:** contains JDBC database operations and prepared SQL statements.
+- **Data Structures:** custom, tested structures used in real application workflows.
 
-The desktop client never connects directly to MySQL. Database credentials remain on the API side.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full architecture and [docs/02-architecture.md](docs/02-architecture.md) for the implementation layout.
 
-## V-Model
+## Data Structures
 
-| Left side | Matching right-side test level |
+The project will demonstrate data structures through real features, not disconnected examples:
+
+| Structure | Where it is used |
+|---|---|
+| Doubly Linked List | Ordered test steps and previous/next navigation |
+| Stack | Undoing unsaved test-step edits |
+| Circular Queue | Running a batch of test cases in FIFO order |
+| Hash Table | Fast lookup of test cases in the current execution batch |
+| Binary Heap / Priority Queue | Selecting high-priority or high-risk tests first |
+
+Each implementation will include clear methods, boundary-case tests, and a short explanation of its time complexity.
+
+## V-Model and testing
+
+Every requirement gets an ID and measurable acceptance criteria. Its test cases are linked in the Requirements Traceability Matrix (RTM).
+
+| Design side | Matching test level |
 |---|---|
 | User requirements | Acceptance testing |
 | System requirements | System testing |
-| High-level architecture | Integration testing |
-| Detailed component/class design | Unit testing |
+| High-level design | Integration testing |
+| Detailed class/component design | Unit testing |
 | Coding | Implementation |
 
-Every requirement must have a unique ID, acceptance criteria and test traceability.
+## Repository guide
 
-## Project documents
+| Path | Contents |
+|---|---|
+| `ARCHITECTURE.md` | Main system architecture |
+| `docs/01-requirements.md` | Product scope and requirements |
+| `docs/02-architecture.md` | Application layers and Java package structure |
+| `docs/03-database-design.md` | Proposed entities and database rules |
+| `docs/04-data-structures.md` | Data structures and their real use |
+| `docs/05-v-model-testing.md` | V-Model, test levels, and quality gates |
+| `docs/06-team-allocation.md` | Six-person work distribution |
+| `docs/07-development-workflow.md` | Git workflow and Definition of Done |
+| `docs/08-code-walkthrough-ar.md` | Arabic code-explanation template |
+| `docs/diagrams/` | Architecture, ERD, and V-Model diagrams |
 
-- [Product requirements](docs/01-requirements.md)
-- [System architecture](docs/02-architecture.md)
-- [Database design](docs/03-database-design.md)
-- [Data Structures and Algorithms](docs/04-data-structures.md)
-- [V-Model test strategy](docs/05-v-model-testing.md)
-- [Six-person team allocation](docs/06-team-allocation.md)
-- [Git and code collaboration workflow](docs/07-development-workflow.md)
-- [System architecture diagram](docs/diagrams/system-architecture.mmd)
-- [ER diagram](docs/diagrams/erd.mmd)
-- [V-Model diagram](docs/diagrams/v-model.mmd)
+## Getting started
 
-## Current implementation status
+1. Install a JDK, Maven, and MySQL Server.
+2. Create a local MySQL database named `testforge_db`.
+3. Copy the example configuration and add your local connection settings. Never commit passwords.
+4. Run the SQL migration scripts in order.
+5. Build and run the JavaFX application with Maven.
 
-This branch contains the initial design baseline and team work breakdown. The application modules and business features are not implemented yet. Treat the requirements and architecture as the agreed starting point, then update them through reviewed pull requests as implementation decisions are validated.
+The exact commands and configuration will be added with the runnable project skeleton. Do not place real database credentials in GitHub.
 
-## Jira
+## Team collaboration
 
-The backlog is maintained in the `TFG` project under four Epics: Database, Data Structures, Java Software, and V-Model Testing. Each of the six team members has one task in each Epic.
+The Jira project is **TFG**. The backlog contains four Epics and 24 Tasks, with one Database, one Data Structures, one Software, and one Testing task per team member.
 
-## Engineering rules
+Use one feature branch per Jira task. Every pull request must:
+- Link the Jira issue.
+- Explain what changed.
+- Include test evidence.
+- Be reviewed by a teammate.
+- Keep the project buildable.
 
-1. UI code must not execute SQL.
-2. Business rules belong in services, not controllers or JavaFX views.
-3. Repositories own SQL and persistence mapping.
-4. Passwords must be hashed; secrets must never be committed.
-5. Custom data structures must be tested and used by a real workflow.
-6. Every pull request must link a Jira issue and include test evidence.
-7. Main must stay buildable; merge only after review and CI checks.
+## Project status
+
+**Current milestone:** requirements and architecture baseline.
+
+The documentation and Jira backlog are prepared. The JavaFX application, SQL migrations, and automated test code still need implementation. The supplied ERD and Software/Testing documents will be reviewed before those designs are treated as final.
+
+## Project management
+
+- Jira project: [TESTFORG (TFG)](https://gebrilfares972.atlassian.net/jira/software/projects/TFG/boards/68)
+- GitHub repository: [faresahmedgebril/TESTFORGE](https://github.com/faresahmedgebril/TESTFORGE)
