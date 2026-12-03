@@ -1,0 +1,105 @@
+erDiagram
+    APP_USER ||--o{ USER_ROLE : has
+    ROLE ||--o{ USER_ROLE : assigned
+    ROLE ||--o{ ROLE_PERMISSION : grants
+    PERMISSION ||--o{ ROLE_PERMISSION : included
+    PROJECT ||--o{ PROJECT_MEMBER : contains
+    APP_USER ||--o{ PROJECT_MEMBER : joins
+    ROLE ||--o{ PROJECT_MEMBER : scopes
+    APP_USER ||--o{ PROJECT : creates
+    PROJECT ||--o{ REQUIREMENT : defines
+    PROJECT ||--o{ DESIGN_ARTIFACT : contains
+    REQUIREMENT ||--o{ REQUIREMENT_DESIGN : maps
+    DESIGN_ARTIFACT ||--o{ REQUIREMENT_DESIGN : maps
+    PROJECT ||--o{ TEST_SUITE : groups
+    TEST_SUITE ||--o{ TEST_CASE : contains
+    TEST_CASE ||--o{ TEST_STEP : has
+    REQUIREMENT ||--o{ REQUIREMENT_TEST_CASE : verified_by
+    TEST_CASE ||--o{ REQUIREMENT_TEST_CASE : verifies
+    PROJECT ||--o{ TEST_CYCLE : plans
+    TEST_CYCLE ||--o{ TEST_EXECUTION : records
+    TEST_CASE ||--o{ TEST_EXECUTION : executed_as
+    PROJECT ||--o{ DEFECT : owns
+    TEST_EXECUTION ||--o{ EXECUTION_DEFECT : reports
+    DEFECT ||--o{ EXECUTION_DEFECT : linked
+    PROJECT ||--o{ AUDIT_EVENT : logs
+    APP_USER ||--o{ AUDIT_EVENT : acts
+
+    APP_USER {
+      bigint user_id PK
+      varchar username UK
+      varchar email UK
+      varchar password_hash
+      varchar account_status
+    }
+    ROLE {
+      bigint role_id PK
+      varchar role_code UK
+      varchar role_name
+    }
+    PERMISSION {
+      bigint permission_id PK
+      varchar permission_code UK
+    }
+    PROJECT {
+      bigint project_id PK
+      varchar project_key UK
+      varchar project_name
+      varchar project_status
+    }
+    REQUIREMENT {
+      bigint requirement_id PK
+      bigint project_id FK
+      varchar requirement_key
+      varchar requirement_status
+      int version_no
+    }
+    DESIGN_ARTIFACT {
+      bigint design_artifact_id PK
+      bigint project_id FK
+      varchar artifact_key
+      varchar artifact_type
+    }
+    TEST_SUITE {
+      bigint test_suite_id PK
+      bigint project_id FK
+      varchar suite_key
+    }
+    TEST_CASE {
+      bigint test_case_id PK
+      bigint test_suite_id FK
+      varchar case_key
+      int version_no
+    }
+    TEST_STEP {
+      bigint test_step_id PK
+      bigint test_case_id FK
+      int step_order
+    }
+    TEST_CYCLE {
+      bigint test_cycle_id PK
+      bigint project_id FK
+      varchar cycle_key
+      varchar cycle_status
+    }
+    TEST_EXECUTION {
+      bigint test_execution_id PK
+      bigint test_cycle_id FK
+      bigint test_case_id FK
+      varchar result
+      int test_case_version
+    }
+    DEFECT {
+      bigint defect_id PK
+      bigint project_id FK
+      varchar defect_key
+      varchar severity
+      varchar defect_status
+    }
+    AUDIT_EVENT {
+      bigint audit_event_id PK
+      bigint project_id FK
+      bigint actor_user_id FK
+      varchar action_code
+      datetime created_at
+    }

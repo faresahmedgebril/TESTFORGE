@@ -1,0 +1,39 @@
+flowchart LR
+    PM[Project Manager]
+    QA[QA Engineer]
+    DEV[Developer]
+    ADMIN[Platform Admin]
+
+    subgraph DESKTOP["JavaFX Desktop Client"]
+        UI[Role-based screens]
+        VM[View models and controllers]
+        CLIENT[REST API client]
+        UI --> VM --> CLIENT
+    end
+
+    subgraph SERVER["Spring Boot API and Application"]
+        CTRL[REST controllers and DTOs]
+        AUTH[Authentication and authorization]
+        USECASE[Application use cases]
+        DOMAIN[Domain model and business rules]
+        CTRL --> AUTH
+        CTRL --> USECASE
+        AUTH --> USECASE
+        USECASE --> DOMAIN
+    end
+
+    subgraph DATA["Persistence"]
+        REPO[JDBC repositories]
+        DB[(MySQL / InnoDB)]
+        REPO --> DB
+    end
+
+    DS[Data Structures library]
+    DOMAIN --> DS
+    USECASE --> REPO
+    CLIENT <--> CTRL
+
+    PM --> UI
+    QA --> UI
+    DEV --> UI
+    ADMIN --> UI
