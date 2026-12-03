@@ -1,8 +1,6 @@
 package com.testforge.api.database;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
@@ -25,7 +23,7 @@ class FlywayMySqlMigrationTest {
 
     @Test
     void appliesAllMigrationsAndCreatesExpectedCoreSchema() throws Exception {
-        var migrationResult = Flyway.configure()
+        Flyway.configure()
                 .dataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword())
                 .locations("classpath:db/migration")
                 .load()
@@ -37,9 +35,12 @@ class FlywayMySqlMigrationTest {
                 MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
              Statement statement = connection.createStatement()) {
 
-            assertEquals(19, count(statement,
+            assertEquals(20, count(statement,
                     "SELECT COUNT(*) FROM information_schema.tables "
                             + "WHERE table_schema = DATABASE()"));
+
+            assertEquals(2, count(statement,
+                    "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE AND type = 'SQL'"));
 
             assertEquals(4, count(statement, "SELECT COUNT(*) FROM roles"));
 
@@ -56,7 +57,6 @@ class FlywayMySqlMigrationTest {
                             + "AND table_name = 'test_executions' "
                             + "AND index_name = 'uq_execution_attempt'"));
 
-            assertTrue(migrationResult.success);
         }
     }
 
