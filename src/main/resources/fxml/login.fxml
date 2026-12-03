@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.testforge.controller.LoginController" alignment="CENTER" spacing="16" styleClass="login-root">
+    <padding><Insets top="32" right="38" bottom="32" left="38"/></padding>
+    <Label text="TESTFORGE" styleClass="brand-title"/>
+    <Label text="QUALITY MANAGEMENT WORKSPACE" styleClass="brand-subtitle"/>
+    <VBox spacing="8" maxWidth="340">
+        <Label text="Email" styleClass="field-label"/>
+        <TextField fx:id="emailField" promptText="name@example.com"/>
+        <Label text="Password" styleClass="field-label"/>
+        <PasswordField fx:id="passwordField" promptText="Enter your password" onAction="#login"/>
+        <Button fx:id="loginButton" text="Sign in" onAction="#login" defaultButton="true" maxWidth="Infinity"/>
+    </VBox>
+    <VBox fx:id="bootstrapFields" spacing="8" maxWidth="340" styleClass="bootstrap-panel">
+        <Label text="FIRST-TIME SETUP" styleClass="section-title"/>
+        <Label text="Administrator name" styleClass="field-label"/>
+        <TextField fx:id="adminNameField" promptText="Full name"/>
+        <Label text="Administrator email" styleClass="field-label"/>
+        <TextField fx:id="adminEmailField" promptText="admin@example.com"/>
+        <Label text="New password (10+ characters)" styleClass="field-label"/>
+        <PasswordField fx:id="adminPasswordField" promptText="Create a strong password"/>
+        <Label text="Confirm password" styleClass="field-label"/>
+        <PasswordField fx:id="confirmPasswordField" promptText="Repeat password" onAction="#createAdmin"/>
+        <Button fx:id="createAdminButton" text="Create first administrator" onAction="#createAdmin" maxWidth="Infinity"/>
+    </VBox>
+    <Label fx:id="messageLabel" text="Connect to your TESTFORGE database to begin." wrapText="true" styleClass="message"/>
+</VBox>

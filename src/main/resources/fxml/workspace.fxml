@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.testforge.controller.WorkspaceController" styleClass="workspace-root">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="14" styleClass="top-bar">
+            <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
+            <Label text="TESTFORGE" styleClass="brand-title-small"/>
+            <Label fx:id="welcomeLabel" text="Quality Workspace" styleClass="welcome-label"/>
+            <Label fx:id="statusLabel" text="Ready" styleClass="status-message"/>
+            <Button text="Sign out" onAction="#logout" styleClass="secondary-button"/>
+        </HBox>
+    </top>
+    <center><TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE" styleClass="workspace-tabs"/></center>
+</BorderPane>

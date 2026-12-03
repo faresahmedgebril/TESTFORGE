@@ -1,58 +1,55 @@
-# 03 — MySQL Database Design
+# 03 — Active MySQL Database Design
 
-## Goal
-Create a normalized relational database for TESTFORGE. The ERD supplied by the team will be reviewed before the schema is treated as final.
+## Canonical baseline
 
-## Proposed main tables
+The active schema is `database/schema.sql`, and its database name is **`testforge`**. It is designed for MySQL 8.x / InnoDB / utf8mb4. The old root-level SQL Server script has been moved to `archive/database-sqlserver.sql` and is not used by this app.
+
+## Tables
 
 | Table | Purpose |
 |---|---|
-| users | User account and password hash |
-| roles | QA Engineer, Developer, Project Manager, Admin |
-| user_roles | User-to-role mapping |
-| projects | Project information |
-| project_members | Users assigned to projects |
-| requirements | Project requirements and acceptance criteria |
+| users | Login identity, PBKDF2 password hash and global role |
+| projects | Project key, name, status, creator and dates |
+| project_members | User membership and project role |
+| requirements | Project requirements with key, priority and status |
 | test_suites | Groups of test cases |
-| test_cases | Test-case title, preconditions, data, priority and status |
-| test_steps | Ordered action and expected-result steps |
-| requirement_test_cases | Requirement-to-test-case traceability |
-| test_plans | Planned test scope |
-| test_plan_cases | Test cases included in each plan |
-| test_runs | A specific execution of a test plan |
-| test_results | Pass, Fail or Blocked result for a test case in a run |
-| defects | Bug report, severity, priority, status, reporter and assignee |
-| audit_logs | Important user actions and changes |
+| test_cases | Case metadata, priority, status and expected result |
+| test_case_steps | Ordered test actions and step-level expected results |
+| requirement_test_cases | Requirement-to-case traceability |
+| test_runs | Named execution cycles and environment/build information |
+| test_run_cases | Case selection and current execution result per run |
+| defects | Bug reports, severity, priority, workflow state and source run-case |
+| defect_comments | Discussion history on defects |
+| audit_logs | Actor, project, entity, action and timestamp |
 
-## Relationships
-- Users ↔ Roles: many-to-many through `user_roles`.
-- Users ↔ Projects: many-to-many through `project_members`.
-- Project → Requirements, Test Suites, Test Plans and Defects: one-to-many.
-- Test Suite → Test Cases: one-to-many.
-- Test Case → Test Steps: one-to-many.
-- Requirement ↔ Test Case: many-to-many through `requirement_test_cases`.
-- Test Plan ↔ Test Case: many-to-many through `test_plan_cases`.
-- Test Plan → Test Runs: one-to-many.
-- Test Run → Test Results: one-to-many.
+Two reporting views and one stored procedure support dashboards and summaries:
+- `vw_project_execution_summary`
+- `vw_open_defects_by_severity`
+- `sp_project_execution_summary(p_project_id)`
 
-## Important rules
-- Use primary keys and foreign keys for relationships.
-- Use UNIQUE constraints for email, project key and IDs that must be unique inside a project.
-- Use a separate table for many-to-many relationships. Do not store lists of IDs in one text column.
-- Keep Severity separate from Priority.
-- Do not delete execution history when a test case is archived.
-- Use transactions when saving a test result and its linked defect.
-- Add indexes for foreign keys and frequently searched columns after reviewing queries.
-- Use prepared statements for all user-provided values.
+## Main relationships
 
-## JDBC connection
-Use MySQL Connector/J. Local example:
+- User 1—many Projects (created_by).
+- Users many—many Projects through `project_members`.
+- Project 1—many Requirements, Test Suites, Test Cases, Test Runs and Defects.
+- Test Suite 1—many Test Cases.
+- Test Case 1—many Test Case Steps.
+- Requirements many—many Test Cases through `requirement_test_cases`.
+- Test Run 1—many Test Run Cases.
+- Defect optionally references one source Test Run Case.
+- Defect 1—many Defect Comments.
+- Audit records optionally reference an actor and project.
+
+The schema uses foreign keys and unique constraints for persistence-level integrity. Service rules additionally verify that traceability links and failed-run defect links stay within the same project.
+
+## Connection
 
 ```text
-jdbc:mysql://localhost:3306/testforge_db
+jdbc:mysql://localhost:3306/testforge?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
 ```
 
-Credentials must be stored locally and excluded from Git.
+See [README](../README.md) for schema setup and least-privilege account configuration.
 
-## ERD status
-The diagram in [diagrams/erd.mmd](diagrams/erd.mmd) is an initial proposal, not the approved final ERD. The team's ERD will be reviewed for entities, attributes, cardinalities, primary/foreign keys, normalization and missing constraints before creating the SQL schema.
+## Reconciliation note
+
+Older draft documents described a different model with `roles`, `user_roles`, `test_plans` and `test_results`, and also used the database name `testforge_db`. Those are not tables in the approved 13-table baseline and must not be used by application DAOs. The approved database name is `testforge`.

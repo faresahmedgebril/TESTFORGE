@@ -1,33 +1,82 @@
 # TESTFORGE
 
-**Software testing management system — JavaFX + MySQL project.**
+**A Java desktop application for managing software testing and quality workflows.**
 
-## Repository status
+TESTFORGE follows the agreed implementation stack: **Java 21 + JavaFX + FXML/CSS + JDBC + MySQL 8 + Maven + JUnit 5**. It is a single Maven application. It does not use Spring Boot, a REST API, an ORM, or a separate backend service.
 
-This repository currently contains the approved project documentation, architecture, requirements, team allocation, data-structure plan, V-Model test strategy, ERD and visual design references.
+## MVP modules
 
-The implementation source code is not yet committed to this repository. A locally built source bundle is delivered separately in this conversation; do not treat the earlier incomplete archive or the legacy SQL Server script as the application source.
+- First-administrator bootstrap and login with salted PBKDF2-HMAC-SHA256 password hashes.
+- Project creation and project-member roles.
+- Requirements with project-level identifiers and priorities.
+- Test suites, test cases, and ordered execution steps.
+- Test runs, priority-based case scheduling, and PASS / FAIL / BLOCKED execution.
+- Defect creation and controlled status transitions, comments, and run-case traceability.
+- Execution summary and open-defect reporting.
+- Five custom data structures with JUnit tests.
 
-## Active architecture decision
+## Architecture
 
-`JavaFX (FXML/CSS) → Controller → Service → DAO (JDBC) → MySQL`
+`JavaFX View (FXML/CSS) → Controller → Service → DAO (JDBC) → MySQL`
 
-The current implementation direction is a Java desktop application using Java 21, JavaFX, JDBC and MySQL. The older handbook inside the ZIP describes a Spring Boot / Thymeleaf web prototype and is retained only as historical requirements reference.
+The service layer validates inputs and enforces global/project permissions. DAOs use prepared statements and JDBC transactions. SQL is stored in `database/schema.sql`.
 
-## Database warning
+## Requirements
 
-The file named `database` in the repository root is a legacy Microsoft SQL Server / T-SQL script. It is not the active MySQL schema for the JavaFX application. Use only the MySQL schema supplied with the separately delivered source bundle after reviewing it against the team's final ERD.
+- JDK 21
+- Maven 3.9+
+- MySQL Server 8.x
+- Internet access once, for Maven dependency resolution
 
-## Key documents
+## Setup
 
-- [Architecture](ARCHITECTURE.md)
-- [Requirements](docs/01-requirements.md)
-- [Database design](docs/03-database-design.md)
-- [Data structures](docs/04-data-structures.md)
-- [V-Model testing strategy](docs/05-v-model-testing.md)
-- [Team allocation](docs/06-team-allocation.md)
-- [Development workflow](docs/07-development-workflow.md)
+1. Create the schema:
+
+   ```bash
+   mysql -u root -p < database/schema.sql
+   ```
+
+2. Create a least-privilege local application account (choose your own password):
+
+   ```sql
+   CREATE USER 'testforge_app'@'localhost' IDENTIFIED BY 'choose-a-strong-local-password';
+   GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE, SHOW VIEW
+     ON testforge.* TO 'testforge_app'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
+
+3. Set connection values in the operating-system environment, or in `~/.testforge/config.properties`:
+
+   ```properties
+   db.url=jdbc:mysql://localhost:3306/testforge?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+   db.user=testforge_app
+   db.password=your-local-password
+   ```
+
+   Environment variables `TESTFORGE_DB_URL`, `TESTFORGE_DB_USER`, and `TESTFORGE_DB_PASSWORD` take precedence. Do not commit real credentials.
+
+4. Build and test:
+
+   ```bash
+   mvn clean verify
+   ```
+
+5. Run the desktop app:
+
+   ```bash
+   mvn javafx:run
+   ```
+
+6. On the first launch, create the first administrator. The admin can create users, create projects, and grant project roles.
+
+## Verification
+
+GitHub Actions runs the root Maven build and JUnit suite on Java 21. The automated suite covers the custom data structures, password hashing, and defect state transitions. A live MySQL end-to-end run is still required on a machine with MySQL Server configured; CI does not claim that database acceptance has already happened.
+
+## Legacy SQL Server script
+
+The original root-level file named `database` was a SQL Server/T-SQL script, not the active MySQL schema. It is retained under `archive/database-sqlserver.sql` for historical reference only. Do not execute it for this application.
 
 ## Design references
 
-The existing dashboard, projects and test-case mockups are retained as UI references. Their sample counts and historical dates are illustrative only.
+The dashboard and test-management images in the repository are visual references. Their sample numbers and names are mock data, not preloaded database records. The Cafe Zarda project is unrelated and is not part of TESTFORGE.

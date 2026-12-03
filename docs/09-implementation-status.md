@@ -1,22 +1,24 @@
 # Implementation status
 
-## Current delivery
+## Branch delivery
 
-The JavaFX source project has been prepared as a local 52-file source bundle and is attached to the conversation for download. Its source is not yet committed as individual files in this GitHub repository; the earlier binary upload was incomplete and was removed rather than left as a broken build.
+The JavaFX/JDBC implementation is being prepared on branch `implementation/javafx-jdbc-mvp`. It uses one root Maven project and the active MySQL schema at `database/schema.sql`. It is intentionally separate from `main` until code review and CI verification are complete.
 
-## Local checks completed
+## Implemented in this branch
 
-- Java 21 is installed in the authoring environment.
-- Core Java classes compile with `javac -Xlint:all`.
-- Smoke checks passed for the five custom data structures, PBKDF2 hashing and defect-status transitions.
-- Both JavaFX FXML files parse as valid XML.
-- The complete source ZIP passes `unzip -t` and contains 52 files.
+- Maven project targeting Java 21, JavaFX and MySQL Connector/J.
+- Login and first-administrator bootstrap with PBKDF2-HMAC-SHA256.
+- Project/member, requirement, test-case, run/execution, defect and report DAO/service flows.
+- Service-level project permission checks and audit events.
+- Five custom data structure implementations and JUnit tests.
+- JavaFX FXML login/workspace shells with project, requirement, test-case, run, defect, users/access and report tabs.
+- MySQL schema for the 13-table design, two reporting views and one stored procedure.
 
-## Not yet verified
+## Verification still required
 
-- Maven is not installed in the authoring environment.
-- MySQL Server/client is not available in the authoring environment.
-- The JavaFX application has not been launched against a live MySQL database here.
-- DAO integration tests against a disposable MySQL schema remain required.
+- GitHub Actions Maven build must pass against the branch.
+- Live MySQL 8 setup and DAO smoke tests are not claimed complete.
+- Full manual acceptance flow remains: first Admin → user/project → requirement → test case → run → FAIL → linked defect → report.
+- The UI is an MVP; detailed edit/delete flows, richer multi-step case editing, attachment uploads and exportable reports remain future work.
 
-Do not describe the project as production-ready until the full Maven test suite, live database workflow and end-to-end acceptance path have been run.
+Do not call this production-ready until Maven CI, database integration and full acceptance tests are green.
