@@ -164,7 +164,8 @@ Use EXPLAIN with representative data before adding indexes. Indexes consume stor
 ## 8. Transaction boundaries
 
 - Creating a test case with steps and requirement links is one transaction.
-- Starting a run and generating its execution records is one transaction.
+- Starting a run and snapshotting its selected test cases in test_run_cases is one transaction.
+- Recording an execution attempt and updating the selected run-case current_status is one transaction.
 - Recording an execution and creating linked defects is one transaction.
 - Changing a defect status and writing its audit record is one transaction.
 - Dashboard reads are read-only and paginated; aggregate queries should run in the database where practical.
