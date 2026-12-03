@@ -9,7 +9,7 @@ TESTFORGE follows the agreed implementation stack: **Java 21 + JavaFX + FXML/CSS
 - First-administrator bootstrap and login with salted PBKDF2-HMAC-SHA256 password hashes.
 - Project creation and project-member roles.
 - Requirements with project-level identifiers and priorities.
-- Test suites, test cases, and ordered execution steps.
+- Test suites, test cases, and an initial ordered test-step editor.
 - Test runs, priority-based case scheduling, and PASS / FAIL / BLOCKED execution.
 - Defect creation and controlled status transitions, comments, and run-case traceability.
 - Execution summary and open-defect reporting.
@@ -71,7 +71,7 @@ The service layer validates inputs and enforces global/project permissions. DAOs
 
 ## Verification
 
-GitHub Actions runs the root Maven build and JUnit suite on Java 21. The automated suite covers the custom data structures, password hashing, and defect state transitions. A live MySQL end-to-end run is still required on a machine with MySQL Server configured; CI does not claim that database acceptance has already happened.
+GitHub Actions builds on JDK 21, applies `database/schema.sql` to a disposable MySQL 8.4 service, runs the JUnit suite and executes a JDBC persistence smoke test across projects, requirements, test cases, runs, defects, reporting views and the stored procedure. The desktop UI still needs a local manual acceptance pass with a real display and your local MySQL configuration.
 
 ## Legacy SQL Server script
 

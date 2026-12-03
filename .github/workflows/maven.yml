@@ -18,8 +18,26 @@ concurrency:
 
 jobs:
   verify:
-    name: Build and JUnit tests (Java 21)
+    name: Build, JUnit and MySQL integration (Java 21)
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: testforge-ci-root
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=testforge-ci-root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      TESTFORGE_DB_URL: jdbc:mysql://127.0.0.1:3306/testforge?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      TESTFORGE_DB_USER: root
+      TESTFORGE_DB_PASSWORD: testforge-ci-root
+      MYSQL_PWD: testforge-ci-root
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -29,5 +47,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Apply MySQL schema
+        run: mysql --protocol=TCP --host=127.0.0.1 --user=root < database/schema.sql
       - name: Build and test
         run: mvn --batch-mode --no-transfer-progress clean verify
