@@ -1,25 +1,9 @@
-flowchart LR
-  subgraph Desktop["JavaFX Desktop Client"]
-    UI["Views / Screens"]
-    VC["View Controllers"]
-    HTTP["Java HttpClient"]
-    UI --> VC --> HTTP
-  end
-
-  subgraph API["Spring Boot API"]
-    REST["REST Controllers"]
-    SEC["Authentication / RBAC"]
-    SVC["Service Layer"]
-    REP["JDBC Repositories"]
-    REST --> SEC --> SVC --> REP
-  end
-
-  COMMON["Common DTOs / Enums"]
-  DS["Custom Data Structures"]
-  DB[("MySQL 8.4")]
-
-  HTTP --> REST
-  COMMON -. shared contracts .- VC
-  COMMON -. shared contracts .- REST
-  SVC --> DS
-  REP --> DB
+flowchart TD
+  User["User"] --> View["JavaFX Views (FXML + CSS)"]
+  View --> Controller["Controllers"]
+  Controller --> Service["Services"]
+  Service --> DAO["DAO / JDBC"]
+  DAO --> DB[("MySQL")]
+  Model["Model classes"] -. used by .-> Controller
+  Model -. used by .-> Service
+  DS["Custom Data Structures"] -. used by .-> Service
