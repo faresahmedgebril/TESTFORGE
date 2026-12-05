@@ -1,9 +1,9 @@
 flowchart TD
   User["User"] --> View["JavaFX Views (FXML + CSS)"]
   View --> Controller["Controllers"]
-  Controller --> Service["Services"]
+  Controller --> Service["Services and permission rules"]
   Service --> DAO["DAO / JDBC"]
-  DAO --> DB[("MySQL")]
-  Model["Model classes"] -. used by .-> Controller
+  DAO --> DB[("MySQL 8.x - testforge")]
+  Model["Model records"] -. used by .-> Controller
   Model -. used by .-> Service
-  DS["Custom Data Structures"] -. used by .-> Service
+  DS["Custom data structures"] -. used by .-> Service
