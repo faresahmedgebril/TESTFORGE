@@ -238,7 +238,8 @@ public final class WorkspaceController {
             statusLabel.setText(text);
             statusLabel.setStyle("-fx-text-fill: #bd3d45;");
             Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.initOwner(pageHost.getScene() == null ? null : pageHost.getScene().getWindow());
+            Window owner = pageHost.getScene() == null ? null : pageHost.getScene().getWindow();
+            if (owner != null) alert.initOwner(owner);
             alert.setTitle("TESTFORGE");
             alert.setHeaderText("Operation failed");
             alert.setContentText(text);
