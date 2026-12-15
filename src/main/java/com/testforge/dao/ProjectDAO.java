@@ -1,6 +1,7 @@
 package com.testforge.dao;
 import com.testforge.config.DatabaseConfig;
 import com.testforge.model.Project;
+import com.testforge.model.ProjectMember;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,24 @@ public final class ProjectDAO {
             }
         }
     }
+    public List<ProjectMember> listMembers(long projectId) throws SQLException {
+        List<ProjectMember> rows = new ArrayList<>();
+        String sql = "SELECT u.user_id, u.full_name, u.email, pm.project_role "
+                   + "FROM project_members pm JOIN users u ON u.user_id=pm.user_id "
+                   + "WHERE pm.project_id=? ORDER BY u.full_name";
+        try (Connection c = DatabaseConfig.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, projectId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new ProjectMember(rs.getLong("user_id"), rs.getString("full_name"),
+                            rs.getString("email"), rs.getString("project_role")));
+                }
+            }
+        }
+        return rows;
+    }
+
     private Project map(ResultSet rs)throws SQLException{
         return new Project(rs.getLong("project_id"),rs.getString("project_key"),rs.getString("name"),
             rs.getString("description"),rs.getString("project_status"));

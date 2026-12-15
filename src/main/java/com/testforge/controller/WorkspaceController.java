@@ -7,46 +7,126 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.control.Alert.AlertType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.function.Function;
 
 public final class WorkspaceController {
     @FXML private Label welcomeLabel;
-    @FXML private TabPane tabPane;
+    @FXML private VBox navigationBox;
+    @FXML private StackPane contentHost;
+    @FXML private BorderPane workspaceRoot;
+    @FXML private Label pageTitle;
+    @FXML private Label pageSubtitle;
+    @FXML private TextField globalSearch;
+    @FXML private Label statusLabel;
 
     private WorkspaceService service;
     private Runnable onLogout;
     private final List<ComboBox<Project>> projectSelectors=new ArrayList<>();
-    @FXML private Label statusLabel;
+    private final Map<String,Button> navigationButtons=new LinkedHashMap<>();
 
     public void configure(SessionUser user,Runnable logout){
-        service=new WorkspaceService(user);onLogout=logout;
+        service=new WorkspaceService(user);
+        onLogout=logout;
         welcomeLabel.setText(user.fullName()+"  •  "+user.globalRole());
-        statusLabel.getStyleClass().add("status-message");
-        buildTabs();
+        statusLabel.setText("Connected to TESTFORGE");
+        buildNavigation();
+        globalSearch.setOnAction(e->searchNavigation());
+        showPage("Home");
     }
 
     @FXML private void logout(){if(onLogout!=null)onLogout.run();}
 
-    private void buildTabs(){
-        tabPane.getTabs().clear();
-        tabPane.getTabs().add(tab("Dashboard",dashboardPage()));
-        tabPane.getTabs().add(tab("Projects",projectsPage()));
-        if(service.user().isAdmin())tabPane.getTabs().add(tab("Users & Access",usersPage()));
-        tabPane.getTabs().add(tab("Requirements",requirementsPage()));
-        tabPane.getTabs().add(tab("Test Cases",testCasesPage()));
-        tabPane.getTabs().add(tab("Test Runs",runsPage()));
-        tabPane.getTabs().add(tab("Defects",defectsPage()));
-        tabPane.getTabs().add(tab("Reports",reportsPage()));
+    private void buildNavigation(){
+        navigationBox.getChildren().clear();
+        navigationButtons.clear();
+        Label section=new Label("WORKSPACE");
+        section.getStyleClass().add("nav-section");
+        navigationBox.getChildren().add(section);
+        addNavigationButton("Home","⌂");
+        addNavigationButton("Projects","▣");
+        addNavigationButton("Requirements","▤");
+        addNavigationButton("Test Suites","▱");
+        addNavigationButton("Test Cases","✓");
+        addNavigationButton("Test Runs","▷");
+        addNavigationButton("Defects","⚑");
+        addNavigationButton("Reports","▥");
+        Label management=new Label("MANAGEMENT");
+        management.getStyleClass().add("nav-section");
+        navigationBox.getChildren().add(management);
+        addNavigationButton("Team","♙");
+        addNavigationButton("Settings","⚙");
     }
 
-    private Tab tab(String title,Node content){Tab t=new Tab(title,content);t.setClosable(false);return t;}
+    private void addNavigationButton(String key,String icon){
+        Button button=new Button(icon+"   "+key);
+        button.getStyleClass().add("nav-button");
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        button.setOnAction(e->showPage(key));
+        navigationButtons.put(key,button);
+        navigationBox.getChildren().add(button);
+    }
+
+    private void searchNavigation(){
+        String query=globalSearch.getText()==null?"":globalSearch.getText().trim().toLowerCase();
+        if(query.isEmpty())return;
+        String target=navigationButtons.keySet().stream()
+                .filter(name->name.toLowerCase().contains(query))
+                .findFirst().orElse(null);
+        if(target==null){
+            statusLabel.setText("No page matches: "+globalSearch.getText().trim());
+            return;
+        }
+        globalSearch.clear();
+        showPage(target);
+    }
+
+    private void showPage(String key){
+        projectSelectors.clear();
+        Node view=switch(key){
+            case "Home" -> dashboardPage();
+            case "Projects" -> projectsPage();
+            case "Requirements" -> requirementsPage();
+            case "Test Suites" -> testSuitesPage();
+            case "Test Cases" -> testCasesPage();
+            case "Test Runs" -> runsPage();
+            case "Defects" -> defectsPage();
+            case "Reports" -> reportsPage();
+            case "Team" -> teamPage();
+            case "Settings" -> settingsPage();
+            default -> dashboardPage();
+        };
+        pageTitle.setText("Home".equals(key)?"Dashboard":key);
+        pageSubtitle.setText(switch(key){
+            case "Home" -> "Your project quality at a glance.";
+            case "Projects" -> "Create projects and review their current status.";
+            case "Requirements" -> "Capture and organize project requirements.";
+            case "Test Suites" -> "Group related test cases into manageable suites.";
+            case "Test Cases" -> "Design, organize and maintain reusable test cases.";
+            case "Test Runs" -> "Schedule test runs and record execution results.";
+            case "Defects" -> "Track defects from discovery through closure.";
+            case "Reports" -> "Review execution health and project quality metrics.";
+            case "Team" -> "Manage project members and access levels.";
+            case "Settings" -> "Account details and workspace appearance.";
+            default -> "Quality workspace";
+        });
+        contentHost.getChildren().setAll(view);
+        navigationButtons.forEach((name,button)->{
+            button.getStyleClass().remove("active");
+            if(name.equals(key))button.getStyleClass().add("active");
+        });
+    }
 
     private VBox page(String title){
         VBox root=new VBox(12);root.getStyleClass().add("page-root");
@@ -110,18 +190,52 @@ public final class WorkspaceController {
     private <T> Column<T> col(String title,Function<T,String> mapper){return new Column<>(title,mapper);}
 
     private Node dashboardPage(){
-        VBox root=page("Quality Overview");ComboBox<Project> projects=projectCombo();
-        Label metrics=new Label("Select a project to view current quality metrics.");
-        metrics.setWrapText(true);metrics.getStyleClass().add("card-title");
-        Button refresh=button("Refresh summary",()->{
-            ProjectSummary s=service.report(projectId(projects));
-            metrics.setText("Total run cases: "+s.total()+"     PASS: "+s.passed()+"     FAIL: "+s.failed()
-                +"     BLOCKED: "+s.blocked()+"     NOT RUN: "+s.notRun()+"     Open defects: "+s.openDefects()
-                +"     Pass rate: "+s.passRate()+"%");
-        });
-        root.getChildren().addAll(card("Project quality"),row(projects,refresh),metrics);
-        if(!projects.getItems().isEmpty())refresh.fire();
+        VBox root=page("Project quality overview");
+        ComboBox<Project> projects=projectCombo();
+        Label total=new Label("—"),passed=new Label("—"),failed=new Label("—"),
+              blocked=new Label("—"),open=new Label("—"),rate=new Label("Choose a project");
+        HBox metrics=new HBox(12,
+            metricCard("TOTAL EXECUTIONS",total,"metric-blue"),
+            metricCard("PASSED",passed,"metric-green"),
+            metricCard("FAILED",failed,"metric-red"),
+            metricCard("BLOCKED",blocked,"metric-amber"),
+            metricCard("OPEN DEFECTS",open,"metric-purple"));
+        Label details=new Label("Execution pass rate is calculated from completed PASS, FAIL and BLOCKED cases.");
+        details.getStyleClass().add("muted-text");
+        details.setWrapText(true);
+        UiAction refresh=()->{
+            ProjectSummary summary=service.report(projectId(projects));
+            total.setText(Long.toString(summary.total()));
+            passed.setText(Long.toString(summary.passed()));
+            failed.setText(Long.toString(summary.failed()));
+            blocked.setText(Long.toString(summary.blocked()));
+            open.setText(Long.toString(summary.openDefects()));
+            rate.setText(summary.passRate()+"%");
+            details.setText("Pass rate: "+summary.passRate()+"%     •     Not run: "+summary.notRun()
+                    +"     •     Selected project: "+projects.getValue().name());
+        };
+        Button reload=button("Refresh overview",refresh::run);
+        projects.setOnAction(e->{if(projects.getValue()!=null)safe(refresh);});
+        VBox reportCard=card("Execution health");
+        reportCard.getChildren().addAll(row(projects,reload),rate,details);
+        rate.getStyleClass().add("pass-rate-value");
+        root.getChildren().addAll(metrics,reportCard);
+        if(!projects.getItems().isEmpty())safe(refresh);else{
+            details.setText("No projects are assigned to this account yet. Create a project or ask a project manager for access.");
+        }
         return root;
+    }
+
+    private VBox metricCard(String caption,Label value,String colorClass){
+        VBox box=new VBox(8);
+        box.getStyleClass().addAll("metric-card",colorClass);
+        Label title=new Label(caption);
+        title.getStyleClass().add("metric-caption");
+        value.getStyleClass().add("metric-value");
+        box.getChildren().addAll(title,value);
+        HBox.setHgrow(box,Priority.ALWAYS);
+        box.setMaxWidth(Double.MAX_VALUE);
+        return box;
     }
 
     private Node projectsPage(){
@@ -201,7 +315,11 @@ public final class WorkspaceController {
     }
 
     private Node testCasesPage(){
-        VBox root=page("Test Cases");ComboBox<Project> project=projectCombo();
+        VBox root=page("Test case library");
+        ComboBox<Project> project=projectCombo();
+        ComboBox<TestSuite> suite=new ComboBox<>();
+        suite.setPromptText("Select test suite");
+        suite.setPrefWidth(190);
         TextField key=input("TC key"),title=input("Test case title");
         TextField preconditions=input("Preconditions");
         TextField expected=input("Expected result");
@@ -210,19 +328,174 @@ public final class WorkspaceController {
         TextField requirementId=input("Requirement ID (optional)");
         ComboBox<String> priority=new ComboBox<>(FXCollections.observableArrayList("CRITICAL","HIGH","MEDIUM","LOW"));
         priority.getSelectionModel().select("MEDIUM");
-        TableView<TestCase> listing=table(List.of(),col("Key",TestCase::caseKey),col("Title",TestCase::title),
-            col("Priority",TestCase::priority),col("Status",TestCase::status));
-        UiAction refresh=()->listing.setItems(FXCollections.observableArrayList(service.testCases(projectId(project))));
-        project.setOnAction(e->{if(project.getValue()!=null)safe(refresh);});
+        TableView<TestCase> listing=table(List.of(),col("Key",TestCase::caseKey),
+            col("Title",TestCase::title),col("Priority",TestCase::priority),
+            col("Status",TestCase::status));
+        UiAction refreshSuites=()->{
+            suite.setItems(FXCollections.observableArrayList(service.testSuites(projectId(project))));
+            if(!suite.getItems().isEmpty())suite.getSelectionModel().selectFirst();
+            else suite.getSelectionModel().clearSelection();
+        };
+        UiAction refreshCases=()->listing.setItems(FXCollections.observableArrayList(service.testCases(projectId(project))));
+        project.setOnAction(e->{
+            if(project.getValue()!=null){
+                safe(refreshSuites);
+                safe(refreshCases);
+            }
+        });
         VBox form=card("Create test case");
-        form.getChildren().addAll(row(project,key,title,priority),row(preconditions,expected),
+        Button manageSuites=button("Manage suites",()->showPage("Test Suites"));
+        form.getChildren().addAll(row(project,suite,manageSuites),
+            row(key,title,priority),row(preconditions,expected),
             row(step,testData,requirementId),button("Save test case",()->{
+                if(suite.getValue()==null)throw new IllegalArgumentException("Create or select a test suite first.");
                 long req=requirementId.getText().isBlank()?0:Long.parseLong(requirementId.getText().trim());
                 service.createTestCase(projectId(project),key.getText(),title.getText(),preconditions.getText(),
-                    expected.getText(),priority.getValue(),step.getText(),testData.getText(),req);
-                key.clear();title.clear();preconditions.clear();expected.clear();step.clear();testData.clear();requirementId.clear();refresh.run();
+                    expected.getText(),priority.getValue(),step.getText(),testData.getText(),
+                    suite.getValue().suiteId(),req);
+                key.clear();title.clear();preconditions.clear();expected.clear();
+                step.clear();testData.clear();requirementId.clear();
+                refreshCases.run();
             }));
-        root.getChildren().addAll(form,listing);if(project.getValue()!=null)safe(refresh);else statusLabel.setText("Create a project first.");return root;
+        root.getChildren().addAll(form,listing);
+        if(project.getValue()!=null){
+            safe(refreshSuites);
+            safe(refreshCases);
+        }else statusLabel.setText("Create a project first.");
+        return root;
+    }
+
+    private Node testSuitesPage(){
+        VBox root=page("Test suite management");
+        ComboBox<Project> project=projectCombo();
+        TextField name=input("Suite name");
+        TextArea description=area("Purpose and coverage of this suite");
+        TableView<TestSuite> listing=table(List.of(),
+            col("Suite",TestSuite::name),
+            col("Description",item->item.description()==null?"":item.description()),
+            col("Suite ID",item->Long.toString(item.suiteId())));
+        UiAction refresh=()->listing.setItems(FXCollections.observableArrayList(service.testSuites(projectId(project))));
+        project.setOnAction(e->{if(project.getValue()!=null)safe(refresh);});
+        VBox form=card("Create a test suite");
+        form.getChildren().addAll(row(project,name),description,
+            button("Create suite",()->{
+                service.createTestSuite(projectId(project),name.getText(),description.getText());
+                name.clear();
+                description.clear();
+                refresh.run();
+            }));
+        root.getChildren().addAll(form,listing);
+        if(project.getValue()!=null)safe(refresh);
+        else statusLabel.setText("Create a project first.");
+        return root;
+    }
+
+    private Node teamPage(){
+        VBox root=page("Project team");
+        ComboBox<Project> project=projectCombo();
+        ComboBox<UserAccount> account=new ComboBox<>();
+        account.setPromptText("Choose user account");
+        account.setPrefWidth(250);
+        account.setCellFactory(v->new ListCell<>(){
+            @Override protected void updateItem(UserAccount user,boolean empty){
+                super.updateItem(user,empty);
+                setText(empty||user==null?null:user.fullName()+" — "+user.email());
+            }
+        });
+        account.setButtonCell(new ListCell<>(){
+            @Override protected void updateItem(UserAccount user,boolean empty){
+                super.updateItem(user,empty);
+                setText(empty||user==null?"Choose user account":user.fullName()+" — "+user.email());
+            }
+        });
+        ComboBox<String> role=new ComboBox<>(FXCollections.observableArrayList(
+            "PROJECT_MANAGER","TESTER","VIEWER"));
+        role.getSelectionModel().select("TESTER");
+        TableView<ProjectMember> members=table(List.of(),
+            col("User ID",m->Long.toString(m.userId())),
+            col("Name",ProjectMember::fullName),
+            col("Email",ProjectMember::email),
+            col("Project role",ProjectMember::projectRole));
+        Label permissionHint=new Label("Select a project to view its team.");
+        permissionHint.getStyleClass().add("muted-text");
+
+        Button assign=button("Add / update member",()->{
+            if(account.getValue()==null)throw new IllegalArgumentException("Choose a user account.");
+            service.addProjectMember(projectId(project),account.getValue().userId(),role.getValue());
+            members.setItems(FXCollections.observableArrayList(service.projectMembers(projectId(project))));
+        });
+        UiAction refresh=()->{
+            long selectedProject=projectId(project);
+            members.setItems(FXCollections.observableArrayList(service.projectMembers(selectedProject)));
+            boolean canManage=service.canManageProjectTeam(selectedProject);
+            account.setDisable(!canManage);
+            role.setDisable(!canManage);
+            assign.setDisable(!canManage);
+            if(canManage&&!service.user().isAdmin()){
+                account.setItems(FXCollections.observableArrayList(service.teamUserOptions(selectedProject)));
+            }
+            permissionHint.setText(canManage
+                ?"You can add a user or update an existing project role."
+                :"Read-only team view. Only an administrator or project manager can change access.");
+        };
+
+        VBox access=card("Project access");
+        access.getChildren().addAll(row(project,account,role,assign),permissionHint);
+        root.getChildren().add(access);
+
+        if(service.user().isAdmin()){
+            VBox create=card("Create user account");
+            TextField fullName=input("Full name"),email=input("Email");
+            PasswordField password=new PasswordField();
+            password.setPromptText("Temporary password (10+ chars)");
+            ComboBox<String> globalRole=new ComboBox<>(FXCollections.observableArrayList("USER","ADMIN"));
+            globalRole.getSelectionModel().select("USER");
+            create.getChildren().addAll(row(fullName,email),row(password,globalRole,
+                button("Create account",()->{
+                    service.createUser(fullName.getText(),email.getText(),
+                        password.getText().toCharArray(),globalRole.getValue());
+                    account.setItems(FXCollections.observableArrayList(service.users()));
+                    fullName.clear();email.clear();password.clear();
+                })));
+            root.getChildren().add(create);
+            try{account.setItems(FXCollections.observableArrayList(service.users()));}
+            catch(Exception e){statusLabel.setText(message(e));}
+        }
+
+        project.setOnAction(e->{if(project.getValue()!=null)safe(refresh);});
+        root.getChildren().add(members);
+        if(project.getValue()!=null)safe(refresh);
+        else statusLabel.setText("Create a project first.");
+        return root;
+    }
+
+    private Node settingsPage(){
+        VBox root=page("Workspace preferences");
+        VBox account=card("Signed-in account");
+        account.getChildren().addAll(
+            new Label("Name: "+service.user().fullName()),
+            new Label("Email: "+service.user().email()),
+            new Label("Global role: "+service.user().globalRole()),
+            new Label("Account ID: "+service.user().userId()));
+        VBox appearance=card("Appearance");
+        ComboBox<String> theme=new ComboBox<>(FXCollections.observableArrayList("Light","Dark"));
+        theme.getSelectionModel().select("Light");
+        ComboBox<String> density=new ComboBox<>(FXCollections.observableArrayList("Comfortable","Compact"));
+        density.getSelectionModel().select("Comfortable");
+        Label note=new Label("Appearance preferences apply to this running session only.");
+        note.getStyleClass().add("muted-text");
+        Button apply=button("Apply appearance",()->{
+            workspaceRoot.getStyleClass().removeAll("dark-theme","compact-mode");
+            if("Dark".equals(theme.getValue()))workspaceRoot.getStyleClass().add("dark-theme");
+            if("Compact".equals(density.getValue()))workspaceRoot.getStyleClass().add("compact-mode");
+            success("Appearance updated for this session.");
+        });
+        appearance.getChildren().addAll(row(new Label("Theme"),theme,new Label("Spacing"),density,apply),note);
+        VBox security=card("Account security");
+        security.getChildren().add(new Label(
+            "Password and account-role changes are managed through the administrator account workflow."));
+        root.getChildren().addAll(account,appearance,security);
+        return root;
     }
 
     private Node runsPage(){
