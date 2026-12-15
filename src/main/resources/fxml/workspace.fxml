@@ -1,20 +1,92 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.geometry.Insets?>
+<?import javafx.geometry.Pos?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.testforge.controller.WorkspaceController" styleClass="workspace-root">
-    <top>
-        <HBox alignment="CENTER_LEFT" spacing="14" styleClass="top-bar">
-            <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
-            <Label text="TESTFORGE" styleClass="brand-title-small"/>
-            <Label fx:id="welcomeLabel" text="Quality Workspace" styleClass="welcome-label"/>
-            <Label fx:id="statusLabel" text="Ready" styleClass="status-message"/>
-            <Button text="Sign out" onAction="#logout" styleClass="secondary-button"/>
-        </HBox>
-    </top>
-    <center><TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE" styleClass="workspace-tabs"/></center>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.testforge.controller.WorkspaceController"
+            styleClass="workspace-root">
+
+    <left>
+        <VBox prefWidth="232" spacing="18" styleClass="sidebar">
+            <padding>
+                <Insets top="24" right="15" bottom="18" left="15"/>
+            </padding>
+
+            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="sidebar-brand">
+                <Label text="✓" styleClass="brand-mark"/>
+                <Label text="TestForge" styleClass="brand-word"/>
+            </HBox>
+
+            <Label text="WORKSPACE" styleClass="sidebar-section"/>
+            <VBox fx:id="navigationBox" spacing="7"/>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <VBox spacing="8" styleClass="sidebar-promo">
+                <Label text="TESTFORGE" styleClass="promo-title"/>
+                <Label text="Build Better." styleClass="promo-line"/>
+                <Label text="Test Smarter." styleClass="promo-line"/>
+                <Label text="Your quality workspace, all in one place." wrapText="true"
+                       styleClass="promo-caption"/>
+            </VBox>
+
+            <Label text="Version 1.0 • JavaFX" styleClass="sidebar-version"/>
+        </VBox>
+    </left>
+
+    <center>
+        <BorderPane styleClass="main-shell">
+            <top>
+                <HBox alignment="CENTER_LEFT" spacing="15" styleClass="top-bar">
+                    <padding>
+                        <Insets top="14" right="24" bottom="14" left="26"/>
+                    </padding>
+
+                    <VBox spacing="3">
+                        <Label fx:id="currentPageTitle" text="Home" styleClass="top-page-title"/>
+                        <Label text="Quality Management Workspace" styleClass="top-page-subtitle"/>
+                    </VBox>
+
+                    <Region HBox.hgrow="ALWAYS"/>
+
+                    <TextField fx:id="searchField"
+                               promptText="Search projects, test cases..."
+                               onAction="#searchWorkspace"
+                               prefWidth="300"
+                               styleClass="global-search"/>
+
+                    <VBox spacing="2" alignment="CENTER_RIGHT">
+                        <Label fx:id="welcomeLabel" text="User" styleClass="welcome-label"/>
+                        <Label text="Signed in" styleClass="user-caption"/>
+                    </VBox>
+
+                    <Button text="Sign out" onAction="#logout" styleClass="secondary-button"/>
+                </HBox>
+            </top>
+
+            <center>
+                <StackPane fx:id="pageHost" styleClass="page-host"/>
+            </center>
+
+            <bottom>
+                <HBox alignment="CENTER_LEFT" spacing="12" styleClass="status-bar">
+                    <padding>
+                        <Insets top="9" right="24" bottom="9" left="26"/>
+                    </padding>
+                    <Label text="TESTFORGE • QUALITY WORKSPACE" styleClass="footer-brand"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="statusLabel" text="Ready" styleClass="status-message"/>
+                </HBox>
+            </bottom>
+        </BorderPane>
+    </center>
 </BorderPane>
