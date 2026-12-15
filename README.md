@@ -80,3 +80,7 @@ The original root-level file named `database` was a SQL Server/T-SQL script, not
 ## Design references
 
 The dashboard and test-management images in the repository are visual references. Their sample numbers and names are mock data, not preloaded database records. The Cafe Zarda project is unrelated and is not part of TESTFORGE.
+
+## Desktop workspace screens
+
+After sign-in, the JavaFX workspace uses a persistent left navigation and a shared content area. The navigation includes Home, Projects, Requirements, Test Suites, Test Cases, Test Runs, Defects, Reports, Team, and Settings. The search field searches the signed-in user's accessible project records. Test cases can be assigned to a suite in the same project; team membership and account administration respect the existing role checks; Settings allows a signed-in user to change their password.
