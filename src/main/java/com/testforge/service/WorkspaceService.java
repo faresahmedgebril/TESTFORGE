@@ -19,6 +19,7 @@ public final class WorkspaceService {
     private final ProjectDAO projects=new ProjectDAO();
     private final RequirementDAO requirements=new RequirementDAO();
     private final TestCaseDAO testCases=new TestCaseDAO();
+    private final TestSuiteDAO testSuites=new TestSuiteDAO();
     private final TestRunDAO testRuns=new TestRunDAO();
     private final DefectDAO defects=new DefectDAO();
     private final ReportDAO reports=new ReportDAO();
@@ -63,19 +64,37 @@ public final class WorkspaceService {
         long id=requirements.create(projectId,key.trim(),title.trim(),description.trim(),priority,user.userId());
         audit.log(user.userId(),projectId,"REQUIREMENT",id,"CREATE");return id;
     }
+    public List<TestSuite> testSuites(long projectId) throws SQLException {
+        requireProjectRole(projectId, "PROJECT_MANAGER", "TESTER", "VIEWER");
+        return testSuites.list(projectId);
+    }
+    public long createTestSuite(long projectId, String name, String description) throws SQLException {
+        requireProjectRole(projectId, "PROJECT_MANAGER", "TESTER");
+        require(name, "Suite name");
+        long id = testSuites.create(projectId, name.trim(), blankToNull(description));
+        audit.log(user.userId(), projectId, "TEST_SUITE", id, "CREATE");
+        return id;
+    }
+    public List<ProjectMember> projectMembers(long projectId) throws SQLException {
+        requireProjectRole(projectId, "PROJECT_MANAGER", "TESTER", "VIEWER");
+        return projects.listMembers(projectId);
+    }
+
     public List<TestCase> testCases(long projectId)throws SQLException{
         requireProjectRole(projectId,"PROJECT_MANAGER","TESTER","VIEWER");return testCases.list(projectId);
     }
     public long createTestCase(long projectId,String key,String title,String preconditions,String expected,
-                               String priority,String step,String testData,long requirementId)throws SQLException{
+                               String priority,String step,String testData,long suiteId,long requirementId)throws SQLException{
         requireProjectRole(projectId,"PROJECT_MANAGER","TESTER");
         require(key,"Case key");require(title,"Title");require(expected,"Expected result");
+        if(suiteId<=0 || testSuites.projectIdForSuite(suiteId)!=projectId)
+            throw new IllegalArgumentException("Select a test suite from the selected project.");
         if(requirementId>0 && requirements.projectIdForRequirement(requirementId)!=projectId)
             throw new IllegalArgumentException("The linked requirement must belong to the selected project.");
         DoublyLinkedList<String> stepDraft=new DoublyLinkedList<>();
         if(step!=null&&!step.isBlank())stepDraft.addLast(step.trim());
         long id=testCases.create(projectId,key.trim(),title.trim(),blankToNull(preconditions),expected.trim(),
-            priority,stepDraft.isEmpty()?null:stepDraft.get(0),blankToNull(testData),requirementId,user.userId());
+            priority,stepDraft.isEmpty()?null:stepDraft.get(0),blankToNull(testData),suiteId,requirementId,user.userId());
         audit.log(user.userId(),projectId,"TEST_CASE",id,"CREATE");return id;
     }
     public List<TestRun> testRuns(long projectId)throws SQLException{
