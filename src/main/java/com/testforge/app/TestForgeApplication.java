@@ -13,7 +13,9 @@ public final class TestForgeApplication extends Application {
     @Override public void start(Stage stage)throws IOException{
         this.stage=stage;showLogin();
         stage.setTitle("TESTFORGE — Quality Workspace");
-        stage.setMinWidth(1100);stage.setMinHeight(720);stage.show();
+        stage.setMinWidth(460);
+        stage.setMinHeight(620);
+        stage.show();
     }
     private void showLogin()throws IOException{
         FXMLLoader loader=new FXMLLoader(getClass().getResource("/fxml/login.fxml"));
@@ -21,6 +23,8 @@ public final class TestForgeApplication extends Application {
         addStylesheet(scene);
         LoginController controller=loader.getController();
         controller.setOnAuthenticated(this::showWorkspace);
+        stage.setMinWidth(460);
+        stage.setMinHeight(620);
         stage.setScene(scene);stage.centerOnScreen();
     }
     private void showWorkspace(SessionUser user){
@@ -31,6 +35,8 @@ public final class TestForgeApplication extends Application {
             controller.configure(user,()->{
                 try{showLogin();}catch(IOException e){throw new IllegalStateException("Cannot return to login.",e);}
             });
+            stage.setMinWidth(1100);
+            stage.setMinHeight(720);
             stage.setScene(scene);stage.centerOnScreen();
         }catch(IOException e){
             throw new IllegalStateException("Cannot load the workspace screen.",e);
