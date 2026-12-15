@@ -75,6 +75,21 @@ public final class WorkspaceService {
         audit.log(user.userId(), projectId, "TEST_SUITE", id, "CREATE");
         return id;
     }
+    public boolean canManageProjectTeam(long projectId) throws SQLException {
+        if (user.isAdmin()) return true;
+        return projects.roleForUser(projectId, user.userId())
+                .filter("PROJECT_MANAGER"::equals).isPresent();
+    }
+    public List<UserAccount> teamUserOptions(long projectId) throws SQLException {
+        if (!canManageProjectTeam(projectId)) {
+            throw new SecurityException("Only administrators and project managers can change team access.");
+        }
+        return users.listUsers().stream()
+                .map(u -> new UserAccount(u.userId(), u.fullName(), u.email(), "",
+                        u.globalRole(), u.accountStatus()))
+                .toList();
+    }
+
     public List<ProjectMember> projectMembers(long projectId) throws SQLException {
         requireProjectRole(projectId, "PROJECT_MANAGER", "TESTER", "VIEWER");
         return projects.listMembers(projectId);
