@@ -393,10 +393,9 @@ public final class WorkspaceController {
     private Node teamPage(){
         VBox root=page("Project team");
         ComboBox<Project> project=projectCombo();
-        TextField memberId=input("User ID");
         ComboBox<UserAccount> account=new ComboBox<>();
         account.setPromptText("Choose user account");
-        account.setPrefWidth(240);
+        account.setPrefWidth(250);
         account.setCellFactory(v->new ListCell<>(){
             @Override protected void updateItem(UserAccount user,boolean empty){
                 super.updateItem(user,empty);
@@ -417,19 +416,34 @@ public final class WorkspaceController {
             col("Name",ProjectMember::fullName),
             col("Email",ProjectMember::email),
             col("Project role",ProjectMember::projectRole));
-        UiAction refresh=()->members.setItems(FXCollections.observableArrayList(
-            service.projectMembers(projectId(project))));
-        project.setOnAction(e->{if(project.getValue()!=null)safe(refresh);});
+        Label permissionHint=new Label("Select a project to view its team.");
+        permissionHint.getStyleClass().add("muted-text");
+
+        Button assign=button("Add / update member",()->{
+            if(account.getValue()==null)throw new IllegalArgumentException("Choose a user account.");
+            service.addProjectMember(projectId(project),account.getValue().userId(),role.getValue());
+            members.setItems(FXCollections.observableArrayList(service.projectMembers(projectId(project))));
+        });
+        UiAction refresh=()->{
+            long selectedProject=projectId(project);
+            members.setItems(FXCollections.observableArrayList(service.projectMembers(selectedProject)));
+            boolean canManage=service.canManageProjectTeam(selectedProject);
+            account.setDisable(!canManage);
+            role.setDisable(!canManage);
+            assign.setDisable(!canManage);
+            if(canManage&&!service.user().isAdmin()){
+                account.setItems(FXCollections.observableArrayList(service.teamUserOptions(selectedProject)));
+            }
+            permissionHint.setText(canManage
+                ?"You can add a user or update an existing project role."
+                :"Read-only team view. Only an administrator or project manager can change access.");
+        };
+
         VBox access=card("Project access");
+        access.getChildren().addAll(row(project,account,role,assign),permissionHint);
+        root.getChildren().add(access);
+
         if(service.user().isAdmin()){
-            try{account.setItems(FXCollections.observableArrayList(service.users()));}
-            catch(Exception e){statusLabel.setText(message(e));}
-            access.getChildren().addAll(row(project,account,role),
-                button("Add / update member",()->{
-                    if(account.getValue()==null)throw new IllegalArgumentException("Choose a user account.");
-                    service.addProjectMember(projectId(project),account.getValue().userId(),role.getValue());
-                    refresh.run();
-                }));
             VBox create=card("Create user account");
             TextField fullName=input("Full name"),email=input("Email");
             PasswordField password=new PasswordField();
@@ -444,16 +458,12 @@ public final class WorkspaceController {
                     fullName.clear();email.clear();password.clear();
                 })));
             root.getChildren().add(create);
-        }else{
-            access.getChildren().addAll(row(project,memberId,role),
-                button("Add / update member",()->{
-                    if(memberId.getText().isBlank())throw new IllegalArgumentException("Enter a user ID.");
-                    service.addProjectMember(projectId(project),Long.parseLong(memberId.getText().trim()),role.getValue());
-                    memberId.clear();
-                    refresh.run();
-                }));
+            try{account.setItems(FXCollections.observableArrayList(service.users()));}
+            catch(Exception e){statusLabel.setText(message(e));}
         }
-        root.getChildren().addAll(access,members);
+
+        project.setOnAction(e->{if(project.getValue()!=null)safe(refresh);});
+        root.getChildren().add(members);
         if(project.getValue()!=null)safe(refresh);
         else statusLabel.setText("Create a project first.");
         return root;
