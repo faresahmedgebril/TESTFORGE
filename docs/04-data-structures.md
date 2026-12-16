@@ -1,6 +1,6 @@
 # 04 — Data Structures and Algorithms
 
-Each custom structure has a focused in-memory responsibility. None replaces database tables, foreign keys or MySQL indexes.
+Each custom structure has a focused in-memory responsibility. None replaces SQLite tables, foreign keys or database indexes.
 
 | Structure | TESTFORGE responsibility | Main operations | Expected complexity |
 |---|---|---|---|
