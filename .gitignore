@@ -4,6 +4,10 @@ target/
 *.iml
 .nb-gradle/
 .DS_Store
+.env
+.env.*
+!.env.example
+config.properties
 # Local SQLite database files
 *.db
 *.db-shm
