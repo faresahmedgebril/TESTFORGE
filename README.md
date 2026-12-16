@@ -17,9 +17,9 @@ TESTFORGE uses **Java 21 + JavaFX + FXML/CSS + JDBC + SQLite + Maven + JUnit 5**
 
 ## Architecture
 
-\`JavaFX View (FXML/CSS) → Controller → Service → DAO (JDBC) → DatabaseConfig → SQLite file\`
+`JavaFX View (FXML/CSS) → Controller → Service → DAO (JDBC) → DatabaseConfig → SQLite file`
 
-Navigation is handled by the JavaFX workspace tabs. Each controller calls the service for its page; services validate input and permissions; DAOs execute prepared SQL statements. Every DAO uses the same \`DatabaseConfig\` connection factory and the same SQLite database file. Connections are opened for an operation and closed with try-with-resources; the database file remains the shared persistent store.
+Navigation is handled by the JavaFX workspace tabs. The workspace FXML provides the tab host; the current `WorkspaceController` builds the individual tab content. Services validate input and permissions; DAOs execute prepared SQL statements. Every DAO uses the same `DatabaseConfig` connection factory and the same SQLite database file. Connections are opened for an operation and closed with try-with-resources; the database file remains the shared persistent store.
 
 ## Requirements
 
@@ -32,23 +32,23 @@ Navigation is handled by the JavaFX workspace tabs. Each controller calls the se
 
 On first launch, TESTFORGE creates the database and required tables automatically at:
 
-\`\`\`text
+```text
 ~/.testforge/testforge.db
-\`\`\`
+```
 
 On Windows, this normally resolves to:
 
-\`\`\`text
-C:\\Users\\<your-user>\\.testforge\\testforge.db
-\`\`\`
+```text
+C:\Users\<your-user>\.testforge\testforge.db
+```
 
-The location can be overridden in \`~/.testforge/config.properties\`:
+The location can be overridden in `~/.testforge/config.properties`:
 
-\`\`\`properties
+```properties
 db.url=jdbc:sqlite:C:/Users/your-user/.testforge/testforge.db
-\`\`\`
+```
 
-The environment variable \`TESTFORGE_DB_URL\` or JVM property \`-Dtestforge.db.url=jdbc:sqlite:...\` can also override the location. Do not configure a MySQL or SQL Server JDBC URL; this version uses SQLite.
+The environment variable `TESTFORGE_DB_URL` or JVM property `-Dtestforge.db.url=jdbc:sqlite:...` can also override the location. Do not configure a MySQL or SQL Server JDBC URL; this version uses SQLite.
 
 ## Setup and run
 
@@ -56,19 +56,19 @@ The environment variable \`TESTFORGE_DB_URL\` or JVM property \`-Dtestforge.db.u
 2. Allow Maven to download dependencies.
 3. Build and test:
 
-   \`\`\`bash
+   ```bash
    mvn clean verify
-   \`\`\`
+   ```
 
 4. Run the desktop app:
 
-   \`\`\`bash
+   ```bash
    mvn javafx:run
-   \`\`\`
+   ```
 
 5. On first launch, create the first administrator. The admin can create users, create projects, and grant project roles.
 
-The application calls \`DatabaseInitializer\` before showing the login screen. It creates missing tables, indexes, and reporting views in the same SQLite file. No manual SQL Server/MySQL service startup is needed.
+The application calls `DatabaseInitializer` before showing the login screen. It creates missing tables, indexes, and reporting views in the same SQLite file. No manual SQL Server/MySQL service startup is needed.
 
 ## Verification
 
@@ -78,9 +78,9 @@ GitHub Actions builds on JDK 21 and runs the JUnit suite plus an isolated SQLite
 
 The SQLite database is a new local data file. Existing data in a MySQL database is not deleted or copied automatically. Export and migration should be performed separately if the old database contains records that need to be retained.
 
-## Legacy SQL Server script
+## Archived database scripts
 
-The SQL Server/T-SQL script is retained under \`archive/database-sqlserver.sql\` for historical reference only. It is not used by this application.
+The old MySQL 8 and SQL Server scripts are preserved under `archive/` for historical reference only. They are not used by the current application. The active schema is `src/main/resources/database/schema-sqlite.sql`.
 
 ## Design references
 
