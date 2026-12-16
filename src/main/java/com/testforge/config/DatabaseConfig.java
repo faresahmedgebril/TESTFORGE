@@ -1,39 +1,115 @@
 package com.testforge.config;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Properties;
 
 public final class DatabaseConfig {
-    private static final String DEFAULT_URL =
-        "jdbc:mysql://localhost:3306/testforge?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true";
-    private DatabaseConfig() { }
+
+    private static final String CONFIG_DIRECTORY = ".testforge";
+    private static final String CONFIG_FILE = "config.properties";
+
+    private DatabaseConfig() {
+    }
 
     public static Connection getConnection() throws SQLException {
-        Properties p = loadProperties();
-        String url = value("TESTFORGE_DB_URL","db.url",DEFAULT_URL,p);
-        String user = value("TESTFORGE_DB_USER","db.user","testforge_app",p);
-        String password = value("TESTFORGE_DB_PASSWORD","db.password","",p);
-        return DriverManager.getConnection(url,user,password);
-    }
+        String url = resolveDatabaseUrl();
+        prepareDatabaseDirectory(url);
 
-    private static Properties loadProperties() {
-        Properties p = new Properties();
-        Path file = Path.of(System.getProperty("user.home"),".testforge","config.properties");
-        if (Files.isRegularFile(file)) {
-            try (var in = Files.newInputStream(file)) { p.load(in); }
-            catch (IOException e) { throw new IllegalStateException("Cannot read " + file,e); }
+        Connection connection = DriverManager.getConnection(url);
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = ON");
+            statement.execute("PRAGMA busy_timeout = 5000");
+            return connection;
+        } catch (SQLException exception) {
+            try {
+                connection.close();
+            } catch (SQLException closeException) {
+                exception.addSuppressed(closeException);
+            }
+            throw exception;
         }
-        return p;
     }
 
-    private static String value(String env,String key,String fallback,Properties p) {
-        String v = System.getenv(env);
-        if (v != null && !v.isBlank()) return v.trim();
-        v = p.getProperty(key);
-        return v == null || v.isBlank() ? fallback : v.trim();
+    private static String resolveDatabaseUrl() throws SQLException {
+        Properties properties = loadProperties();
+        String url = System.getProperty("testforge.db.url");
+
+        if (url == null || url.isBlank()) {
+            url = System.getenv("TESTFORGE_DB_URL");
+        }
+        if (url == null || url.isBlank()) {
+            url = properties.getProperty("db.url");
+        }
+        if (url == null || url.isBlank()) {
+            Path databaseFile = Path.of(
+                    System.getProperty("user.home"),
+                    CONFIG_DIRECTORY,
+                    "testforge.db"
+            ).toAbsolutePath();
+            url = "jdbc:sqlite:" + databaseFile.toString().replace('\\', '/');
+        }
+
+        url = url.trim();
+        if (!url.startsWith("jdbc:sqlite:")) {
+            throw new SQLException(
+                    "TESTFORGE uses SQLite. Configure db.url with a jdbc:sqlite: URL."
+            );
+        }
+        return url;
+    }
+
+    private static Properties loadProperties() throws SQLException {
+        Properties properties = new Properties();
+        Path file = Path.of(
+                System.getProperty("user.home"),
+                CONFIG_DIRECTORY,
+                CONFIG_FILE
+        );
+
+        if (Files.isRegularFile(file)) {
+            try (var input = Files.newInputStream(file)) {
+                properties.load(input);
+            } catch (IOException exception) {
+                throw new SQLException(
+                        "Cannot read database configuration file: " + file,
+                        exception
+                );
+            }
+        }
+        return properties;
+    }
+
+    private static void prepareDatabaseDirectory(String url)
+            throws SQLException {
+        String location = url.substring("jdbc:sqlite:".length());
+        int queryIndex = location.indexOf('?');
+        if (queryIndex >= 0) {
+            location = location.substring(0, queryIndex);
+        }
+
+        if (location.isBlank()
+                || location.equals(":memory:")
+                || location.startsWith("file:")) {
+            return;
+        }
+
+        try {
+            Path parent = Path.of(location).toAbsolutePath().getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+        } catch (IOException | RuntimeException exception) {
+            throw new SQLException(
+                    "Cannot create the SQLite database directory.",
+                    exception
+            );
+        }
     }
 }

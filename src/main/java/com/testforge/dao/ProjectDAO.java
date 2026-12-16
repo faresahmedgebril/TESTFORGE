@@ -33,7 +33,7 @@ public final class ProjectDAO {
     }
     private void addMember(Connection c,long projectId,long userId,String role)throws SQLException{
         String sql="INSERT INTO project_members(project_id,user_id,project_role) VALUES(?,?,?) " +
-            "ON DUPLICATE KEY UPDATE project_role=VALUES(project_role)";
+            "ON CONFLICT(project_id,user_id) DO UPDATE SET project_role=excluded.project_role";
         try(PreparedStatement ps=c.prepareStatement(sql)){
             ps.setLong(1,projectId);ps.setLong(2,userId);ps.setString(3,role);ps.executeUpdate();
         }
