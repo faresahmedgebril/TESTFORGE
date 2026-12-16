@@ -3,7 +3,8 @@ flowchart TD
   View --> Controller["Controllers"]
   Controller --> Service["Services and permission rules"]
   Service --> DAO["DAO / JDBC"]
-  DAO --> DB[("MySQL 8.x - testforge")]
+  DAO --> Config["DatabaseConfig"]
+  Config --> DB[("SQLite file: ~/.testforge/testforge.db")]
   Model["Model records"] -. used by .-> Controller
   Model -. used by .-> Service
   DS["Custom data structures"] -. used by .-> Service
