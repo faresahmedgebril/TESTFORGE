@@ -53,7 +53,7 @@ public final class DatabaseConfig {
                     CONFIG_DIRECTORY,
                     "testforge.db"
             ).toAbsolutePath();
-            url = "jdbc:sqlite:" + databaseFile.toString().replace('\\\\', '/');
+            url = "jdbc:sqlite:" + databaseFile.toString().replace('\\', '/');
         }
 
         url = url.trim();
