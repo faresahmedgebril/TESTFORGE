@@ -7,7 +7,7 @@
   <artifactId>testforge</artifactId>
   <version>1.0.0-SNAPSHOT</version>
   <name>TESTFORGE</name>
-  <description>JavaFX and MySQL software testing management system</description>
+  <description>JavaFX and SQLite software testing management system</description>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
