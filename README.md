@@ -2,14 +2,14 @@
 
 **A Java desktop application for managing software testing and quality workflows.**
 
-TESTFORGE follows the agreed implementation stack: **Java 21 + JavaFX + FXML/CSS + JDBC + MySQL 8 + Maven + JUnit 5**. It is a single Maven application. It does not use Spring Boot, a REST API, an ORM, or a separate backend service.
+TESTFORGE uses **Java 21 + JavaFX + FXML/CSS + JDBC + SQLite + Maven + JUnit 5**. It is a single Maven desktop application. It does not use Spring Boot, a REST API, an ORM, or a separate backend service.
 
 ## MVP modules
 
 - First-administrator bootstrap and login with salted PBKDF2-HMAC-SHA256 password hashes.
 - Project creation and project-member roles.
 - Requirements with project-level identifiers and priorities.
-- Test suites, test cases, and an initial ordered test-step editor.
+- Test suites, test cases, and ordered test steps.
 - Test runs, priority-based case scheduling, and PASS / FAIL / BLOCKED execution.
 - Defect creation and controlled status transitions, comments, and run-case traceability.
 - Execution summary and open-defect reporting.
@@ -17,65 +17,70 @@ TESTFORGE follows the agreed implementation stack: **Java 21 + JavaFX + FXML/CSS
 
 ## Architecture
 
-`JavaFX View (FXML/CSS) → Controller → Service → DAO (JDBC) → MySQL`
+\`JavaFX View (FXML/CSS) → Controller → Service → DAO (JDBC) → DatabaseConfig → SQLite file\`
 
-The service layer validates inputs and enforces global/project permissions. DAOs use prepared statements and JDBC transactions. SQL is stored in `database/schema.sql`.
+Navigation is handled by the JavaFX workspace tabs. Each controller calls the service for its page; services validate input and permissions; DAOs execute prepared SQL statements. Every DAO uses the same \`DatabaseConfig\` connection factory and the same SQLite database file. Connections are opened for an operation and closed with try-with-resources; the database file remains the shared persistent store.
 
 ## Requirements
 
 - JDK 21
 - Maven 3.9+
-- MySQL Server 8.x
+- No database server is required
 - Internet access once, for Maven dependency resolution
 
-## Setup
+## Database location
 
-1. Create the schema:
+On first launch, TESTFORGE creates the database and required tables automatically at:
 
-   ```bash
-   mysql -u root -p < database/schema.sql
-   ```
+\`\`\`text
+~/.testforge/testforge.db
+\`\`\`
 
-2. Create a least-privilege local application account (choose your own password):
+On Windows, this normally resolves to:
 
-   ```sql
-   CREATE USER 'testforge_app'@'localhost' IDENTIFIED BY 'choose-a-strong-local-password';
-   GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE, SHOW VIEW
-     ON testforge.* TO 'testforge_app'@'localhost';
-   FLUSH PRIVILEGES;
-   ```
+\`\`\`text
+C:\\Users\\<your-user>\\.testforge\\testforge.db
+\`\`\`
 
-3. Set connection values in the operating-system environment, or in `~/.testforge/config.properties`:
+The location can be overridden in \`~/.testforge/config.properties\`:
 
-   ```properties
-   db.url=jdbc:mysql://localhost:3306/testforge?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
-   db.user=testforge_app
-   db.password=your-local-password
-   ```
+\`\`\`properties
+db.url=jdbc:sqlite:C:/Users/your-user/.testforge/testforge.db
+\`\`\`
 
-   Environment variables `TESTFORGE_DB_URL`, `TESTFORGE_DB_USER`, and `TESTFORGE_DB_PASSWORD` take precedence. Do not commit real credentials.
+The environment variable \`TESTFORGE_DB_URL\` or JVM property \`-Dtestforge.db.url=jdbc:sqlite:...\` can also override the location. Do not configure a MySQL or SQL Server JDBC URL; this version uses SQLite.
 
-4. Build and test:
+## Setup and run
 
-   ```bash
+1. Open the project in NetBeans or IntelliJ.
+2. Allow Maven to download dependencies.
+3. Build and test:
+
+   \`\`\`bash
    mvn clean verify
-   ```
+   \`\`\`
 
-5. Run the desktop app:
+4. Run the desktop app:
 
-   ```bash
+   \`\`\`bash
    mvn javafx:run
-   ```
+   \`\`\`
 
-6. On the first launch, create the first administrator. The admin can create users, create projects, and grant project roles.
+5. On first launch, create the first administrator. The admin can create users, create projects, and grant project roles.
+
+The application calls \`DatabaseInitializer\` before showing the login screen. It creates missing tables, indexes, and reporting views in the same SQLite file. No manual SQL Server/MySQL service startup is needed.
 
 ## Verification
 
-GitHub Actions builds on JDK 21, applies `database/schema.sql` to a disposable MySQL 8.4 service, runs the JUnit suite and executes a JDBC persistence smoke test across projects, requirements, test cases, runs, defects, reporting views and the stored procedure. The desktop UI still needs a local manual acceptance pass with a real display and your local MySQL configuration.
+GitHub Actions builds on JDK 21 and runs the JUnit suite plus an isolated SQLite JDBC persistence test. The integration test creates a temporary database, verifies project-to-requirement-to-test-case traceability, records a failed execution, creates a linked defect, checks reports, and verifies foreign-key integrity.
+
+## Existing MySQL data
+
+The SQLite database is a new local data file. Existing data in a MySQL database is not deleted or copied automatically. Export and migration should be performed separately if the old database contains records that need to be retained.
 
 ## Legacy SQL Server script
 
-The original root-level file named `database` was a SQL Server/T-SQL script, not the active MySQL schema. It is retained under `archive/database-sqlserver.sql` for historical reference only. Do not execute it for this application.
+The SQL Server/T-SQL script is retained under \`archive/database-sqlserver.sql\` for historical reference only. It is not used by this application.
 
 ## Design references
 

@@ -1,4 +1,5 @@
 package com.testforge.app;
+import com.testforge.config.DatabaseInitializer;
 import com.testforge.controller.LoginController;
 import com.testforge.controller.WorkspaceController;
 import com.testforge.model.SessionUser;
@@ -10,7 +11,8 @@ import java.io.IOException;
 
 public final class TestForgeApplication extends Application {
     private Stage stage;
-    @Override public void start(Stage stage)throws IOException{
+    @Override public void start(Stage stage)throws Exception{
+        DatabaseInitializer.initialize();
         this.stage=stage;showLogin();
         stage.setTitle("TESTFORGE — Quality Workspace");
         stage.setMinWidth(1100);stage.setMinHeight(720);stage.show();

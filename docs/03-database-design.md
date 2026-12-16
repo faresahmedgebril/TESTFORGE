@@ -1,8 +1,12 @@
-# 03 — Active MySQL Database Design
+# 03 — Active SQLite Database Design
 
 ## Canonical baseline
 
-The active schema is `database/schema.sql`, and its database name is **`testforge`**. It is designed for MySQL 8.x / InnoDB / utf8mb4. The old root-level SQL Server script has been moved to `archive/database-sqlserver.sql` and is not used by this app.
+The active schema is \`src/main/resources/database/schema-sqlite.sql\`. The database is a local SQLite file created automatically on application startup by \`DatabaseInitializer\`.
+
+Default location: \`~/.testforge/testforge.db\`.
+
+The application does not require MySQL, SQL Server, XAMPP or a running database server.
 
 ## Tables
 
@@ -22,34 +26,41 @@ The active schema is `database/schema.sql`, and its database name is **`testforg
 | defect_comments | Discussion history on defects |
 | audit_logs | Actor, project, entity, action and timestamp |
 
-Two reporting views and one stored procedure support dashboards and summaries:
-- `vw_project_execution_summary`
-- `vw_open_defects_by_severity`
-- `sp_project_execution_summary(p_project_id)`
+Two reporting views support dashboards and summaries:
+- \`vw_project_execution_summary\`
+- \`vw_open_defects_by_severity\`
+
+SQLite does not provide stored procedures. Equivalent reporting behavior is implemented with views and prepared DAO queries.
 
 ## Main relationships
 
 - User 1—many Projects (created_by).
-- Users many—many Projects through `project_members`.
+- Users many—many Projects through \`project_members\`.
 - Project 1—many Requirements, Test Suites, Test Cases, Test Runs and Defects.
 - Test Suite 1—many Test Cases.
 - Test Case 1—many Test Case Steps.
-- Requirements many—many Test Cases through `requirement_test_cases`.
+- Requirements many—many Test Cases through \`requirement_test_cases\`.
 - Test Run 1—many Test Run Cases.
 - Defect optionally references one source Test Run Case.
 - Defect 1—many Defect Comments.
 - Audit records optionally reference an actor and project.
 
-The schema uses foreign keys and unique constraints for persistence-level integrity. Service rules additionally verify that traceability links and failed-run defect links stay within the same project.
+SQLite foreign keys are enabled for every JDBC connection. Check constraints validate role, status, priority and result values.
 
-## Connection
+## Connection ownership
 
-```text
-jdbc:mysql://localhost:3306/testforge?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
-```
+\`DatabaseConfig.getConnection()\` is the only application connection factory. All DAOs use it and therefore connect to the same SQLite file. Connections are opened for an operation and closed with try-with-resources; the app does not keep a global connection open while the user navigates between screens.
 
-See [README](../README.md) for schema setup and least-privilege account configuration.
+## Configuration
 
-## Reconciliation note
+The file path can be overridden in \`~/.testforge/config.properties\`:
 
-Older draft documents described a different model with `roles`, `user_roles`, `test_plans` and `test_results`, and also used the database name `testforge_db`. Those are not tables in the approved 13-table baseline and must not be used by application DAOs. The approved database name is `testforge`.
+\`\`\`properties
+db.url=jdbc:sqlite:C:/Users/your-user/.testforge/testforge.db
+\`\`\`
+
+The \`TESTFORGE_DB_URL\` environment variable or \`-Dtestforge.db.url=jdbc:sqlite:...\` system property may also be used. MySQL and SQL Server JDBC URLs are rejected by this version.
+
+## Existing MySQL data
+
+Switching to SQLite creates a new database file. It does not automatically migrate or delete records from an existing MySQL database. Any records that must be retained need a separate, verified migration.
